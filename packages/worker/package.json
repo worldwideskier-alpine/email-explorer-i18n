@@ -38,9 +38,9 @@
 	},
 	"dependencies": {
 		"@pushforge/builder": "^2.0.5",
-		"chanfana": "3.4.2",
-		"hono": "4.13.18",
-		"postal-mime": "^4.2.0",
+		"chanfana": "3.7.0",
+		"hono": "4.13.23",
+		"postal-mime": "^4.2.1",
 		"workers-qb": "^1.16.0",
 		"zod": "^4.6.6"
 	},
