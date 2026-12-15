@@ -2,7 +2,8 @@ name: Deploy to Cloudflare
 
 # It carries the full check set (lint, build, both test suites, the advisory
 # check) because it is the last gate before production, and the same jobs are
-# what check a pull request. The other workflow, night-check.yml, only reads.
+# what check a pull request. The other workflows, night-check.yml and
+# advisories.yml, only read.
 on:
   push:
     branches: [main]

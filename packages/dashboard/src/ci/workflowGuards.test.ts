@@ -624,7 +624,9 @@ describe("the night check workflow", () => {
 
 	it("asks half an hour after the Worker's own cron", () => {
 		const cron = /"crons":\s*\["(\d+) (\d+) \* \* \*"\]/.exec(wrangler ?? "");
-		const asks = /cron: '(\d+) (\d+) \* \* \*'/.exec(nightCheck ?? "");
+		const asks = /\n {4}- cron: '(\d+) (\d+) \* \* \*'/.exec(
+			withoutComments(nightCheck),
+		);
 		expect(cron, "the Worker's cron is not a daily one").toBeTruthy();
 		expect(asks, "the check's cron is not a daily one").toBeTruthy();
 		const minutes = (m: RegExpExecArray) => Number(m[2]) * 60 + Number(m[1]);
@@ -655,54 +657,89 @@ const weeklyAdvisories = Object.entries(workflows).find(([path]) =>
 	path.endsWith("advisories.yml"),
 )?.[1];
 
-/** A workflow's `advisories` job, from its name to what follows it. */
+/**
+ * A workflow as GitHub reads it: lines that are only a comment taken out,
+ * so a schedule commented out, or a time named in a comment, is not read as
+ * one -- and line ends made one kind.
+ */
+function withoutComments(source: string | undefined): string {
+	return (source ?? "")
+		.replace(/\r\n/g, "\n")
+		.split("\n")
+		.filter((line) => !/^\s*#/.test(line))
+		.join("\n");
+}
+
+/** A workflow's `advisories` job, comments out, up to what follows it. */
 function advisoriesJob(source: string | undefined): string {
-	const text = source ?? "";
+	const text = withoutComments(source);
 	const from = text.indexOf("\n  advisories:\n");
 	if (from < 0) return "";
-	// It ends at the next line indented as the job itself is: another job,
-	// or the comment above one.
+	// It ends at the next line indented as the job itself is: another job.
 	const next = text.slice(from + 1).search(/\n {2}\S/);
 	return next < 0 ? text.slice(from) : text.slice(from, from + 1 + next);
 }
 
+/** The owner's weekly check-in: Tuesday 11:06 in Japan. */
+const CHECK_IN_JAPAN = { day: 2, hour: 11, minute: 6 };
+
 /**
  * The weekly advisory check (advisories.yml). deploy.yml asks only when
  * something is pushed, and in December 2026 nine alerts stood for nine days
- * with nothing pushed. The owner's weekly check-in reads this run on Tuesdays
- * at 11:06 in Japan, so the run has to come before it, with room for GitHub
- * starting a scheduled run late; and it has to be the same check, or it
- * passes something the deploy would stop.
+ * with nothing pushed. The owner's weekly check-in starts this workflow by
+ * hand and reads that run -- GitHub starts scheduled runs late, by hours --
+ * so it has to be startable by hand; its own schedule is the fallback, after
+ * the check-in has had time to put a fix live; and it has to be the same
+ * check as the deploy's, or it passes something the deploy would stop.
  */
 describe("the weekly advisory workflow", () => {
 	it("is where this test thinks it is", () => {
 		expect(weeklyAdvisories, "advisories.yml not found").toBeTruthy();
 	});
 
-	it("asks on Tuesday morning in Japan, two to four hours before the check-in", () => {
-		const asks = /cron: '(\d+) (\d+) \* \* (\d)'/.exec(weeklyAdvisories ?? "");
-		expect(asks, "the check's cron is not a weekly one").toBeTruthy();
-		const [, minute, hour, day] = (asks as RegExpExecArray).map(Number);
-		// Minutes into the week, Sunday 00:00, in Japan (UTC+9, no summer time).
-		const japan = (day * 24 + hour + 9) * 60 + minute;
-		const checkIn = (2 * 24 + 11) * 60 + 6;
-		expect(checkIn - japan).toBeGreaterThanOrEqual(120);
-		expect(checkIn - japan).toBeLessThanOrEqual(240);
-		expect(weeklyAdvisories).toMatch(/\n {2}workflow_dispatch:/);
+	it("can be started by hand, which is how the check-in asks", () => {
+		expect(withoutComments(weeklyAdvisories)).toMatch(
+			/\non:\n(?: {2}.*\n)* {2}workflow_dispatch:/,
+		);
 	});
 
-	it("runs the deploy's advisories job, step for step", () => {
+	it("asks by itself once a week, a few hours after the check-in", () => {
+		const text = withoutComments(weeklyAdvisories);
+		const schedule = /\n {2}schedule:\n((?: {4}.*\n)+)/.exec(text);
+		expect(schedule, "no schedule").toBeTruthy();
+		const entries = (schedule?.[1] ?? "").trimEnd().split("\n");
+		expect(entries).toHaveLength(1);
+		const cron = /^ {4}- cron: '(\d+) (\d+) \* \* (\d)'$/.exec(
+			entries[0] ?? "",
+		);
+		expect(cron, "the schedule is not one weekly time").toBeTruthy();
+		const [minute, hour, day] = (cron ?? []).slice(1).map(Number);
+		// Minutes into the week from Sunday 00:00, in Japan (UTC+9, no summer
+		// time). Long enough after the check-in for its fix to be live, and
+		// still the same day there.
+		const japan = (day * 24 + hour + 9) * 60 + minute;
+		const checkIn =
+			(CHECK_IN_JAPAN.day * 24 + CHECK_IN_JAPAN.hour) * 60 +
+			CHECK_IN_JAPAN.minute;
+		expect(japan - checkIn).toBeGreaterThanOrEqual(180);
+		expect(japan - checkIn).toBeLessThanOrEqual(480);
+	});
+
+	it("runs the deploy's advisories job, step for step, and nothing else", () => {
 		const weekly = advisoriesJob(weeklyAdvisories);
-		const deploying = advisoriesJob(deploy);
 		expect(weekly).not.toBe("");
-		expect(weekly.trimEnd()).toBe(deploying.trimEnd());
+		expect(weekly.trimEnd()).toBe(advisoriesJob(deploy).trimEnd());
 		expect(weeklyAdvisories).not.toMatch(/secrets\./);
-		expect(
-			advisoriesJob(weeklyAdvisories).match(/\n {2}[a-z-]+:\n/g),
-		).toHaveLength(1);
-		expect(
-			weeklyAdvisories?.split("\njobs:\n")[1]?.match(/^ {2}[a-z-]+:$/gm),
-		).toEqual(["  advisories:"]);
+		const text = withoutComments(weeklyAdvisories);
+		expect(text.match(/^\S[^:]*:/gm)).toEqual([
+			"name:",
+			"on:",
+			"permissions:",
+			"jobs:",
+		]);
+		expect(text.split("\njobs:\n")[1]?.match(/^ {2}\S[^:]*:/gm)).toEqual([
+			"  advisories:",
+		]);
 	});
 });
 

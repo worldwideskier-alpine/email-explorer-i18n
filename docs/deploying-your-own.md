@@ -151,6 +151,16 @@ counts and times only. GitHub turns a schedule off after sixty days without
 activity in the repository; the check fails ten days before that, and any
 commit keeps it on.
 
+A third workflow, **Ask about advisories every week**, runs the deploy's
+advisory check on Tuesdays at 06:17 UTC whether or not anything was pushed,
+and fails when a package your lockfile pins has a high or critical advisory
+-- the same thing that would stop your next deploy -- so GitHub mails you.
+Pulling this repository's latest ([Keeping up to date](#keeping-up-to-date))
+usually brings the fix. It needs nothing set up, and you can disable it
+under **Actions** if you would rather not have it. (This repository's owner
+also has a weekly session that takes such fixes; it lives on their account
+and does not come with a fork.)
+
 ## 7. Register, and make the accounts
 
 **Do this as soon as the first deploy has finished.** Until an account
