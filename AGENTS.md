@@ -1236,9 +1236,21 @@ run agree with whatever you expected, whichever way you expected it.
 
 The Cloudflare token is given only to the steps that run wrangler, not to
 the job, and the actions are pinned to commits; `workflowGuards.test.ts`
-holds both. The check below waits up to about a minute for the new build to
-be served: twelve seconds once was not enough, and a run failed on a deploy
-that was fine.
+holds both. Nor does anything run in the deploy job that those steps do not
+need, since whatever runs earlier in a job can reach the token later in it,
+by rewriting the wrangler on disk: it builds nothing, taking the dashboard
+`lint-and-build` built as an artifact, unpacked only into
+`packages/worker/dashboard`; no job restores pnpm's store from the Actions
+cache, which pnpm trusts file by file unless a file's time changed and
+whichever check job finished first saved, test packages and all (measured);
+and npx is run with `--no-install`, since without it a missing wrangler is
+fetched, the newest and unaged, and run with the token. What reaches the
+token is four actions, pnpm, node, wrangler and what it loads, and this
+repository's scripts; a build or test package reaches neither the token nor
+the Worker's bundle. The dashboard is still served as the build packages
+made it, and only the week's wait guards that. The check below waits up to
+about a minute for the new build to be served: twelve seconds once was not
+enough, and a run failed on a deploy that was fine.
 
 The deploy workflow now asks production the same question, in its last step:
 the entry script's name in the served page, that file's bytes by hash, the
@@ -1274,8 +1286,9 @@ the one live, and checks that it is. The run stays red, so the failure is
 still mailed; production just does not stay on it.
 
 The checks are four jobs side by side -- lint and build, the worker suite,
-the dashboard suite, the advisory check -- and the deploy needs all four. The
-worker suite does not need the build.
+the dashboard suite, the advisory check -- and the deploy needs all four.
+The worker suite does not need the build. Installing without the cache costs
+each job a few seconds.
 
 The advisory check (`advisories`, `scripts/check-advisories.mjs`) asks
 GitHub's own advisory database -- the one Dependabot mails from -- about
@@ -1353,6 +1366,19 @@ Waiting is not free: two high advisories on cross-spawn in December 2026
 were published 5.2 and 5.9 days after their fixes, and CI's own check met a
 critical one three days after its fix, so such a fix waits up to a week
 more, with CI red meanwhile.
+
+Nor does anything get past it that was published with weaker evidence of
+where it came from than any release of the same package before it
+(`trustPolicy: no-downgrade`): a reviewer's approval above a trusted
+publisher, above provenance alone, above none, compared by publish date
+across lines, and with no older release chosen in its place when resolving.
+Turned on, it refused four of the lockfile's 604 entries; each was compared
+by its tarball with the release it was ranked against and excluded by exact
+release (`trustPolicyExclude`, with why beside it), and it made the frozen
+install's check take about 9 s on an empty cache rather than 3. Another
+exclusion is the owner's to approve, and one whose release has left the
+lockfile fails `releaseAge.test.ts`, which also refuses
+`trustPolicyIgnoreAfter`.
 
 Every evening at 18:30 UTC, half an hour after the Worker's cron,
 `night-check.yml` reads `maintenance/last-run.json` and `backup-carry/`
