@@ -37,24 +37,31 @@ updates:
     # which the schedule, the limit and the groups here do not hold back.
     schedule:
       interval: "monthly"
-    open-pull-requests-limit: 3
+    # A release is offered only once it is a week old, as pnpm installs
+    # nothing younger (minimumReleaseAge in pnpm-workspace.yaml, which CI's
+    # install holds the lockfile to). Security updates do not wait for it.
+    cooldown:
+      default-days: 7
+    # Five, not three: the routine group below is one pull request and each
+    # major is one of its own, and a major waits for the owner while it is
+    # open. At three, three majors left waiting would have stopped the next
+    # month's routine group from being opened at all, which nobody would
+    # have noticed. The weekly check-in reports the count when it is at this
+    # limit.
+    open-pull-requests-limit: 5
     rebase-strategy: "disabled"
-    # Majors are grouped apart from minors and patches: a merge to main
-    # deploys straight to production, and a breaking bump of postal-mime or
-    # zod is not something to wave through alongside a routine patch. They
-    # come as one pull request to be read one by one, not one pull request
-    # each. They are deliberately not ignored (but for the few below) --
-    # upstream is active, and a security fix sometimes lands only in a new
-    # major.
+    # Every minor and patch, production and development alike, comes as one
+    # pull request, because the weekly check-in takes them in one pull
+    # request of its own without asking (CLAUDE.md, "依存の更新") -- apart
+    # from a minor of a 0.x package, which it treats as a major. A major
+    # comes as a pull request of its own, since each is the owner's decision
+    # and a merge to main deploys straight to production. They are
+    # deliberately not ignored (but for the few below) -- upstream is
+    # active, and a security fix sometimes lands only in a new major. One the
+    # owner declines goes in `ignore` with the reason.
     groups:
-      prod-deps:
-        dependency-type: "production"
+      minor-and-patch:
         update-types: ["minor", "patch"]
-      dev-deps:
-        dependency-type: "development"
-        update-types: ["minor", "patch"]
-      majors:
-        update-types: ["major"]
     # The majors that are ignored. @types/node describes a Node, and the one
     # that matters is the one CI and the deploy run (node-version in
     # deploy.yml), not the newest: typed for Node 26 while running Node 22,
@@ -89,6 +96,8 @@ updates:
     # (workflowGuards.test.ts), and one pull request carries all of them.
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     rebase-strategy: "disabled"
     groups:

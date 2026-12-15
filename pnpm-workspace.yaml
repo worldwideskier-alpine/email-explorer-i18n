@@ -13,6 +13,21 @@ allowBuilds:
   esbuild: false
   workerd: false
 
+# Nothing published less than a week ago is installed. A hijacked release is
+# usually found and pulled within days, and of the 39 advisories raised here
+# after the first week of alerts, none had a fix younger than seven days when
+# its alert came. pnpm 11 holds this when it resolves, and also checks every
+# entry of the lockfile on a frozen install ("Lockfile passes supply-chain
+# policies (604 entries in 2.2s)", measured; with the age set to ten years it
+# refused all 604), so CI's install stops a lockfile that took something
+# younger, by whatever route it came. Dependabot waits the same week
+# (`cooldown` in .github/dependabot.yml).
+# The one exception is the release a reviewed GitHub advisory names as its
+# fix: it goes in minimumReleaseAgeExclude as `name@version`, exact, with the
+# advisory beside it, and comes out once it is a week old. CLAUDE.md says
+# when an agent may add one.
+minimumReleaseAge: 10080
+
 overrides:
   # @cloudflare/vitest-pool-workers 0.22.0 -- deprecated since, renamed
   # @cloudflare/vitest-plugin, and 0.23.0 pins the same -- pins a

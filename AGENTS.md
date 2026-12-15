@@ -1304,19 +1304,40 @@ The same check also runs on main without a push (`advisories.yml`), since
 deploy.yml asks only when something is pushed: in December 2026 nine alerts
 stood for nine days while nothing was. The owner's account holds a weekly
 check-in, a scheduled session on Tuesdays at 11:06 Japan time, that starts
-that workflow by hand, reads the run with Dependabot's alerts and, when
-anything is open, takes fixed releases at least two weeks old through the
-usual pull request, closing the Dependabot pull requests it took once the
-fix is live, as `.github/dependabot.yml` says. It starts the run itself
-rather than waiting for a scheduled one, because GitHub starts those late:
-the night check's seventy began a median of four and a half hours after
-their time, one over twenty hours, and one night not at all. The workflow's
-own schedule is the fallback, Tuesdays at 15:17 in Japan, after the
-check-in: a week the check-in fixed passes it, and a week it did not run or
-could not fix is mailed to the owner. The session lives on the account, not
-here, so a fork gets the workflow and not the check-in.
-`workflowGuards.test.ts` holds the job step for step to deploy.yml's, that
-it can be started by hand, and its schedule after the check-in.
+that workflow by hand, reads the run with Dependabot's alerts and the open
+Dependabot pull requests, and takes what CLAUDE.md ("依存の更新") lets it take
+without asking -- minors and patches, and the fixes of reviewed advisories
+-- through the usual pull request, closing the Dependabot pull requests it
+took once the change is live, as `.github/dependabot.yml` says. Anything
+else it reports with a recommendation and leaves alone until the owner
+answers. It starts the run itself rather than waiting for a scheduled one,
+because GitHub starts those late: the night check's seventy began a median
+of four and a half hours after their time, one over twenty hours, and one
+night not at all. The workflow's own schedule is the fallback, Tuesdays at
+15:17 in Japan, after the check-in: a week the check-in fixed passes it, and
+a week it did not run or could not fix is mailed to the owner. The session
+lives on the account, not here, so a fork gets the workflow and not the
+check-in. `workflowGuards.test.ts` holds the job step for step to
+deploy.yml's, that it can be started by hand, and its schedule after the
+check-in.
+
+Nothing published less than a week ago is installed (`minimumReleaseAge` in
+`pnpm-workspace.yaml`), and that is held by the install, not by whoever
+updates: pnpm 11 checks every entry of the lockfile against it on a frozen
+install as well as when it resolves, so CI stops a lockfile that took
+something younger, however it was written. Measured: the current lockfile
+passes in about two seconds; on a tree with no `node_modules`, a 30-day age
+refused the seven entries younger than that; and an entry in
+`minimumReleaseAgeExclude` names one exact version, so the next release of
+the same package is held again. A pass is remembered ("verified 4m ago"),
+but only for the lockfile that passed: one edited by hand to an
+`@cloudflare/workers-types` a day old was refused right after the original
+had passed, and the same edit to one seventeen days old went through.
+Dependabot waits the same week (`cooldown`), but its security updates do
+not, and whether its own pnpm then refuses a fix younger than a week is not
+measured. The exception is the fix a reviewed advisory names, though of the
+39 advisories alerted here from September to December 2026, after the first
+week's backlog, none came before its fix was a week old.
 
 Every evening at 18:30 UTC, half an hour after the Worker's cron,
 `night-check.yml` reads `maintenance/last-run.json` and `backup-carry/`
