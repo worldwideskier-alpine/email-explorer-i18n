@@ -62,6 +62,26 @@ function runLines(step: string): string[] {
 	return body.filter((line) => !line.startsWith("#"));
 }
 
+/** A job of the deploy workflow: from its key to the next job's. */
+function jobNamed(name: string): string {
+	const source = deploy ?? "";
+	const from = source.indexOf(`\n  ${name}:\n`);
+	if (from < 0) return "";
+	const rest = source.slice(from + 1);
+	const next = rest.slice(1).search(/\n {2}[a-z-]+:\n/);
+	return next < 0 ? rest : rest.slice(0, next + 2);
+}
+
+/** A job's steps, each from its `- ` to the next. */
+function stepsOf(job: string): string[] {
+	return job.split(/\n {6}- /).slice(1);
+}
+
+/** The lines of a text that are not YAML comments. */
+function uncommented(text: string): string[] {
+	return text.split("\n").filter((line) => !line.trim().startsWith("#"));
+}
+
 const PUSH_KEY_STEP = "Give the Worker a push key if it has none";
 const OLD_PUSH_KEY_STEP = "Say whether an old push key is still kept on GitHub";
 
@@ -320,7 +340,7 @@ describe("the deploy workflow", () => {
 			if (line === generated[0]) continue;
 			if (line === 'if [ -z "$push_key" ]; then') continue;
 			expect(line).toMatch(
-				/^if printf '%s' "\$push_key" \| (?:timeout \d+ )?npx wrangler secret put VAPID_PRIVATE_KEY 2>&1 \| node \S*withhold\.mjs; then$/,
+				/^if printf '%s' "\$push_key" \| (?:timeout \d+ )?npx --no-install wrangler secret put VAPID_PRIVATE_KEY 2>&1 \| node \S*withhold\.mjs; then$/,
 			);
 		}
 		expect(uses).toHaveLength(3);
@@ -505,7 +525,7 @@ describe("the deploy workflow", () => {
 			expect(loop, name).toBeGreaterThanOrEqual(0);
 			expect(lines[loop + 1], name).toBe('sleep "$wait"');
 			expect(lines[loop + 2], name).toBe(
-				"if timeout 90 npx wrangler deployments status 2>&1 \\",
+				"if timeout 90 npx --no-install wrangler deployments status 2>&1 \\",
 			);
 			const then = lines.indexOf("break", loop);
 			expect(lines[then - 1], name).toMatch(
@@ -583,10 +603,108 @@ describe("the deploy workflow", () => {
 		for (const line of r2) {
 			expect(line).toContain('"$bucket/settings/access.json"');
 			expect(line).toContain("--remote");
-			expect(line).toMatch(/^if timeout \d+ npx wrangler r2 object /);
+			expect(line).toMatch(
+				/^if timeout \d+ npx --no-install wrangler r2 object /,
+			);
 		}
 		expect(r2[0]).toContain('--file "$RUNNER_TEMP/access.json"');
 		expect(r2[1]).toMatch(/wrangler r2 object delete /);
+	});
+
+	/**
+	 * Whatever runs earlier in a job can reach the token later in it -- by
+	 * rewriting the wrangler on disk, or through $GITHUB_ENV -- so the
+	 * deploy job runs only what the token's steps need: pnpm there installs
+	 * from the lockfile and deploys, and builds and tests nothing. No job
+	 * takes pnpm's store from the cache, which pnpm trusts file by file and
+	 * whichever check job got there first saved, test packages and all. npx
+	 * may not fetch a wrangler the lockfile did not pin, which it does
+	 * without asking when none is installed. And the job's actions are the
+	 * four it needs, so a fifth comes in only by changing this test.
+	 */
+	it("runs nothing in the token's job that the token's steps do not need", () => {
+		const job = jobNamed("deploy");
+		expect(job).not.toBe("");
+		const pnpm = uncommented(job)
+			.filter((line) => !/^\s*-?\s*uses:/.test(line))
+			.flatMap(
+				(line) =>
+					line.match(/\bpnpm(?:\s+--?[a-z][\w-]*|\s+[a-z][\w:-]*)*/g) ?? [],
+			);
+		expect(pnpm).toEqual([
+			"pnpm install --frozen-lockfile",
+			"pnpm run deploy-dev-worker",
+		]);
+		const actions = [...job.matchAll(/uses:\s*([^@\s]+)@/g)].map(
+			([, action]) => action,
+		);
+		expect(actions).toEqual([
+			"actions/checkout",
+			"pnpm/action-setup",
+			"actions/setup-node",
+			"actions/download-artifact",
+		]);
+		for (const [path, source] of Object.entries(workflows)) {
+			for (const line of uncommented(source)) {
+				expect(line, path).not.toMatch(/^\s*cache:|actions\/cache@/);
+				for (const [npx] of line.matchAll(/\bnpx\b(?:\s+\S+){0,2}/g)) {
+					expect(npx, path).toMatch(/^npx --no-install wrangler$/);
+				}
+			}
+		}
+	});
+
+	/**
+	 * The dashboard reaches the deploy one way: as lint-and-build built it,
+	 * uploaded before the lint runs, and unpacked into the one directory the
+	 * deployment's assets come from. Unpacked anywhere else, a file in it
+	 * could stand in for wrangler.jsonc or a script the token's steps run;
+	 * fetched from another run (`run-id`, `github-token`), it could be a pull
+	 * request's. Nothing else passes between the jobs: no outputs.
+	 */
+	it("hands the deploy only the dashboard, as lint-and-build built it", () => {
+		const transfer = (job: string, action: string) =>
+			stepsOf(jobNamed(job)).filter((step) =>
+				step.includes(`uses: actions/${action}@`),
+			);
+		const withOf = (step: string) =>
+			(step.split("\n        with:\n")[1] ?? "")
+				.split("\n")
+				.filter((line) => /^ {10}\S/.test(line))
+				.map((line) => line.trim());
+		const [upload, ...moreUploads] = transfer(
+			"lint-and-build",
+			"upload-artifact",
+		);
+		expect(moreUploads).toEqual([]);
+		expect(withOf(upload ?? "")).toEqual([
+			"name: dashboard",
+			"path: packages/worker/dashboard",
+			"if-no-files-found: error",
+			"retention-days: 3",
+		]);
+		const built = stepsOf(jobNamed("lint-and-build"));
+		const index = (text: string) =>
+			built.findIndex((step) => step.includes(text));
+		expect(index("run: pnpm run build\n")).toBeLessThan(
+			index("upload-artifact@"),
+		);
+		expect(index("upload-artifact@")).toBeLessThan(
+			index("run: pnpm run lint\n"),
+		);
+		const [download, ...moreDownloads] = transfer(
+			"deploy",
+			"download-artifact",
+		);
+		expect(moreDownloads).toEqual([]);
+		expect(withOf(download ?? "")).toEqual([
+			"name: dashboard",
+			"path: packages/worker/dashboard",
+		]);
+		const source = deploy ?? "";
+		expect(source.match(/upload-artifact@/g)).toHaveLength(1);
+		expect(source.match(/download-artifact@/g)).toHaveLength(1);
+		expect(uncommented(source).join("\n")).not.toMatch(/^\s*outputs:|needs\./m);
 	});
 
 	/** A tag can be moved to code nobody here has read; a commit cannot. */

@@ -37,6 +37,39 @@ allowBuilds:
 # a young release through.
 minimumReleaseAge: 10080
 
+# Nor a release published with weaker evidence of where it came from than
+# any release of the same package before it: a reviewer's approval (staged
+# publish) above a trusted publisher, above provenance alone, above none.
+# A stolen npm token can publish, but not through the package's own CI, so
+# a hijacked release shows up as a step down. "Before" is by publish date,
+# across lines (a 6.x after a 7.x is compared with the 7.x), and a release
+# refused is not swapped for an older one when resolving. pnpm checks the
+# lockfile's entries as it does for the age (measured: 604 entries in about
+# 9 s on an empty cache, against 3 s for the age alone). The four below
+# were refused when this was turned on; each was compared with the release
+# it was ranked against, by its tarball, before it was let through, and
+# only that exact release is. More go in only with the owner's approval
+# (CLAUDE.md), and a line whose release has left the lockfile comes out
+# (releaseAge.test.ts holds both shapes).
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Published by a token after 103 releases from GitHub Actions; its
+  # tarball is 0.22.0's with a warning about the package's new name added
+  # (compared 2026-12-15). Goes when the pool is replaced by
+  # @cloudflare/vitest-plugin, whose releases have a trusted publisher.
+  - '@cloudflare/vitest-pool-workers@0.23.0'
+  # Same maintainer as 4.0.1, which had provenance; the changes are an
+  # event's argument order and FreeBSD support (compared 2026-12-15).
+  # sass 1.81 asks for chokidar 4.
+  - chokidar@4.0.3
+  # The 6.x line has never had provenance, and is ranked against 7.5.x,
+  # published before it with provenance; the change from 6.3.0 is the
+  # ReDoS guard (compared 2026-12-15). 6.3.2 has a trusted publisher.
+  - semver@6.3.1
+  # Type declarations alone, no JavaScript; same maintainer as 6.19.2,
+  # which had provenance. @types/node 22 asks for ~6.21.0.
+  - undici-types@6.21.0
+
 overrides:
   # @cloudflare/vitest-pool-workers 0.22.0 -- deprecated since, renamed
   # @cloudflare/vitest-plugin, and 0.23.0 pins the same -- pins a
