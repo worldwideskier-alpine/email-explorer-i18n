@@ -1287,10 +1287,15 @@ two releases with long-standing critical advisories, among as many of the
 lockfile's longest names as a real question holds -- the same shape and at
 least the same length -- and stops unless both come back
 (`controlQuestion`, `controlProblem`); a request that fails fails the check
-too. Its first run asked about 584 packages and was told of none. It uses
-the token Actions gives every job, read-only here, so a fork sets up
-nothing, and it installs nothing, so no install script runs beside that
-token. The judgement is `advisories.mjs`, tested in the worker pool
+too. Its first run asked about 584 packages and was told of none. It also
+reads further than Dependabot's alerts page. Dependabot's own rules
+dismissed one alert by themselves (ws, December 2026, which every miniflare
+pinned) and never raised one for a critical advisory on cross-spawn, while
+this check failed on both -- which is what it is for: a development
+dependency still runs, on CI's runners and on every machine this is worked
+on. It uses the token Actions gives every job, read-only here, so a fork
+sets up nothing, and it installs nothing, so no install script runs beside
+that token. The judgement is `advisories.mjs`, tested in the worker pool
 (`advisories.test.ts`); `workflowGuards.test.ts` holds the job's shape. An
 advisory with no fixed release yet stops every merge and deploy until it is
 dealt with -- that is the point, and the decision is the owner's.
