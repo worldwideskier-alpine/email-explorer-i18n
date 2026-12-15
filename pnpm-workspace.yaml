@@ -45,7 +45,7 @@ overrides:
   # dismissed its alert for being a development dependency, and the
   # advisory check in CI, which reads the lockfile whatever the scope, does
   # not. Drop this once every miniflare here takes 8.23.0 or later.
-  "ws@>=8.0.0 <8.23.0": "8.23.2"
+  "ws@>=8.0.0 <8.23.0": "8.23.1"
 
 # ISO-2022-JP read as mail clients read it, not as the Encoding Standard does:
 # two escape sequences in a row gave a U+FFFD where the sender wrote nothing

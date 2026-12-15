@@ -8,7 +8,7 @@ overrides:
   sharp@<0.35.5: 0.35.5
   undici@>=7.0.0 <7.30.1: 7.30.1
   '@cloudflare/vitest-pool-workers>zod': 4.6.7
-  ws@>=8.0.0 <8.23.0: 8.23.2
+  ws@>=8.0.0 <8.23.0: 8.23.1
 
 patchedDependencies:
   postal-mime: 2f144736170745b9e627c2fa43ff7f996fac8567c5a71c3b959202ab0136eeec
@@ -3159,8 +3159,8 @@ packages:
       '@cloudflare/workers-types':
         optional: true
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5220,7 +5220,7 @@ snapshots:
       sharp: 0.35.5(@types/node@22.20.5)
       undici: 7.30.1
       workerd: 1.20260815.1
-      ws: 8.23.2
+      ws: 8.23.1
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -5233,7 +5233,7 @@ snapshots:
       sharp: 0.35.5(@types/node@22.20.5)
       undici: 7.30.1
       workerd: 1.20261101.1
-      ws: 8.23.2
+      ws: 8.23.1
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -5246,7 +5246,7 @@ snapshots:
       sharp: 0.35.5(@types/node@24.10.1)
       undici: 7.30.1
       workerd: 1.20261101.1
-      ws: 8.23.2
+      ws: 8.23.1
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -5983,7 +5983,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  ws@8.23.2: {}
+  ws@8.23.1: {}
 
   wsl-utils@1.0.0:
     dependencies:
