@@ -1,0 +1,42 @@
+name: Ask about advisories every week
+
+# The advisory check of deploy.yml, on main, once a week -- Tuesday 08:17 in
+# Japan (Monday 23:17 UTC). deploy.yml asks only when something is pushed, so
+# an advisory published while nothing was went unasked: in December 2026 nine
+# Dependabot alerts stood for nine days, and the check had been failing on two
+# more that Dependabot did not show (one it dismissed by itself, and a
+# critical one it never raised). The owner's weekly check-in, a scheduled
+# session at 11:06 Japan time, reads this run and Dependabot's alerts and
+# takes the fixes through the usual pull request; nearly three hours leave
+# room for GitHub starting a scheduled run late. A failed run is mailed to
+# the repository's owner, as the night check's is.
+#
+# The job is deploy.yml's advisories job, step for step, and
+# workflowGuards.test.ts holds the two alike. Like every schedule here it is
+# turned off by GitHub after sixty days without a commit, which the night
+# check fails on first.
+on:
+  schedule:
+    - cron: '17 23 * * 1'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Ask GitHub's advisory database about every locked package
+        run: node packages/worker/scripts/check-advisories.mjs
+        # The token every job is given, limited to reading by the workflow's
+        # permissions; for the rate limit, since the database is public.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
