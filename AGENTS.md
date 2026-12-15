@@ -1304,19 +1304,55 @@ The same check also runs on main without a push (`advisories.yml`), since
 deploy.yml asks only when something is pushed: in December 2026 nine alerts
 stood for nine days while nothing was. The owner's account holds a weekly
 check-in, a scheduled session on Tuesdays at 11:06 Japan time, that starts
-that workflow by hand, reads the run with Dependabot's alerts and, when
-anything is open, takes fixed releases at least two weeks old through the
+that workflow by hand, reads the run with Dependabot's alerts and the open
+Dependabot pull requests, and takes what CLAUDE.md ("依存の更新") lets it take
+without asking -- minors and patches, GitHub Actions' pins within a major,
+and the fixes of reviewed advisories once they are a week old -- through the
 usual pull request, closing the Dependabot pull requests it took once the
-fix is live, as `.github/dependabot.yml` says. It starts the run itself
-rather than waiting for a scheduled one, because GitHub starts those late:
-the night check's seventy began a median of four and a half hours after
-their time, one over twenty hours, and one night not at all. The workflow's
-own schedule is the fallback, Tuesdays at 15:17 in Japan, after the
-check-in: a week the check-in fixed passes it, and a week it did not run or
-could not fix is mailed to the owner. The session lives on the account, not
-here, so a fork gets the workflow and not the check-in.
-`workflowGuards.test.ts` holds the job step for step to deploy.yml's, that
-it can be started by hand, and its schedule after the check-in.
+change is live, as `.github/dependabot.yml` says. It runs none of the new
+releases itself: it writes the lockfile and leaves the tests and the build
+to CI, whose test jobs hold no secret, because the session can push and main
+asks for no pull request. Anything else it reports with a recommendation and
+leaves alone until the owner answers. It starts the run itself rather than
+waiting for a scheduled one, because GitHub starts those late: the night
+check's seventy began a median of four and a half hours after their time,
+one over twenty hours, and one night not at all. The workflow's own schedule
+is the fallback, Tuesdays at 15:17 in Japan, after the check-in: a week the
+check-in fixed passes it, and a week it did not run or could not fix is
+mailed to the owner. The session lives on the account, not here, so a fork
+gets the workflow and not the check-in. `workflowGuards.test.ts` holds the
+job step for step to deploy.yml's, that it can be started by hand, and its
+schedule after the check-in.
+
+Nothing published less than a week ago gets past the install
+(`minimumReleaseAge` in `pnpm-workspace.yaml`), and that is held by the
+install, not by whoever updates: pnpm 11 checks the lockfile's registry
+entries on a frozen install that has not yet verified that lockfile, as well
+as when it resolves, so CI's install fails on a lockfile that took a younger
+release, however it was written. It fails after downloading the release, and
+no install script runs here at all (`allowBuilds`). An entry from git or a
+file has no publish date and is not checked; CLAUDE.md stops those.
+Measured: the current lockfile passes in about two seconds; on a tree with
+no `node_modules`, a 30-day age refused the seven entries younger than that;
+an exclusion written `name@version` exempts that release alone, so the next
+release of the same package is held again (a bare name would exempt every
+release, which `releaseAge.test.ts` refuses); and a pass is remembered on
+the machine ("verified 4m ago") but not for a changed lockfile: one edited
+by hand to an `@cloudflare/workers-types` a day old was refused right after
+the original had passed, and the same edit to one seventeen days old went
+through. CI does not keep that memory between runs. Two settings would undo
+it, `trustLockfile` and `minimumReleaseAgeStrict: false` -- the second lets
+an install take a young release and write the exclusion itself -- and the
+test refuses both, and an exclusion with no GHSA id beside it. Dependabot's
+version updates wait the same week (`cooldown`); its security updates do
+not. The one release that may be younger is the fix a reviewed advisory
+names (`minimumReleaseAgeExclude`), and only with the owner's approval:
+whoever holds an upstream repository can publish a release and an advisory
+naming it as the fix at once, and GitHub reviews the advisory, not the code.
+Waiting is not free: two high advisories on cross-spawn in December 2026
+were published 5.2 and 5.9 days after their fixes, and CI's own check met a
+critical one three days after its fix, so such a fix waits up to a week
+more, with CI red meanwhile.
 
 Every evening at 18:30 UTC, half an hour after the Worker's cron,
 `night-check.yml` reads `maintenance/last-run.json` and `backup-carry/`
