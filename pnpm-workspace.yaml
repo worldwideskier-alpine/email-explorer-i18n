@@ -13,19 +13,25 @@ allowBuilds:
   esbuild: false
   workerd: false
 
-# Nothing published less than a week ago is installed. A hijacked release is
-# usually found and pulled within days, and of the 39 advisories raised here
-# after the first week of alerts, none had a fix younger than seven days when
-# its alert came. pnpm 11 holds this when it resolves, and also checks every
-# entry of the lockfile on a frozen install ("Lockfile passes supply-chain
-# policies (604 entries in 2.2s)", measured; with the age set to ten years it
-# refused all 604), so CI's install stops a lockfile that took something
-# younger, by whatever route it came. Dependabot waits the same week
-# (`cooldown` in .github/dependabot.yml).
-# The one exception is the release a reviewed GitHub advisory names as its
-# fix: it goes in minimumReleaseAgeExclude as `name@version`, exact, with the
-# advisory beside it, and comes out once it is a week old. CLAUDE.md says
-# when an agent may add one.
+# Nothing published less than a week ago gets past the install, which gives
+# a hijacked release a week to be found and pulled before it runs here. Of
+# the 39 advisories raised here after the first week of alerts, none had a
+# fix younger than seven days when its alert came. pnpm 11 holds this when it
+# resolves, and also checks the lockfile's registry entries on a frozen
+# install that has not yet verified that lockfile (measured: "Lockfile passes
+# supply-chain policies (604 entries in 2.2s)", and with the age set to a
+# hundred years it refused all 604), so CI's install fails on a lockfile that
+# took a younger release, however it was written. An entry from git or a
+# file has no publish date and is not checked; CLAUDE.md stops those.
+# Dependabot's version updates wait the same week (`cooldown` in
+# .github/dependabot.yml).
+# The one release that may be younger is the fix a reviewed GitHub advisory
+# names: it goes in minimumReleaseAgeExclude as `name@version`, exact, with
+# the advisory's GHSA id in a comment beside it, and comes out once it is a
+# week old. CLAUDE.md says when an agent may add one, and
+# releaseAge.test.ts holds the shape and refuses trustLockfile and
+# minimumReleaseAgeStrict: false, either of which would let a young release
+# through.
 minimumReleaseAge: 10080
 
 overrides:

@@ -39,7 +39,9 @@ updates:
       interval: "monthly"
     # A release is offered only once it is a week old, as pnpm installs
     # nothing younger (minimumReleaseAge in pnpm-workspace.yaml, which CI's
-    # install holds the lockfile to). Security updates do not wait for it.
+    # install holds the lockfile to). Security updates do not wait for this
+    # cooldown; whether Dependabot's own pnpm then refuses a fix younger than
+    # a week is not measured.
     cooldown:
       default-days: 7
     # Five, not three: the routine group below is one pull request and each
@@ -92,8 +94,15 @@ updates:
         update-types: ["version-update:semver-major"]
   - package-ecosystem: "github-actions"
     directory: "/"
-    # The same terms, for the same reason; the actions are pinned to commits
-    # (workflowGuards.test.ts), and one pull request carries all of them.
+    # Monthly, never rebased, a week after release, and taken on the working
+    # branch as above. The actions are pinned to commits
+    # (workflowGuards.test.ts). Minors and patches come as one pull request,
+    # which the weekly check-in takes without asking; a major comes as its
+    # own, because it can change what a workflow relies on and an action runs
+    # in the deploy job before the steps that hold the Cloudflare token, so it
+    # is the owner's (CLAUDE.md). Three is room enough for that. pnpm's
+    # minimumReleaseAge does not cover actions, so this cooldown is the only
+    # wait they get by machine.
     schedule:
       interval: "monthly"
     cooldown:
@@ -103,3 +112,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]

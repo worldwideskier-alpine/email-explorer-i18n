@@ -1321,22 +1321,30 @@ check-in. `workflowGuards.test.ts` holds the job step for step to
 deploy.yml's, that it can be started by hand, and its schedule after the
 check-in.
 
-Nothing published less than a week ago is installed (`minimumReleaseAge` in
-`pnpm-workspace.yaml`), and that is held by the install, not by whoever
-updates: pnpm 11 checks every entry of the lockfile against it on a frozen
-install as well as when it resolves, so CI stops a lockfile that took
-something younger, however it was written. Measured: the current lockfile
-passes in about two seconds; on a tree with no `node_modules`, a 30-day age
-refused the seven entries younger than that; and an entry in
-`minimumReleaseAgeExclude` names one exact version, so the next release of
-the same package is held again. A pass is remembered ("verified 4m ago"),
-but only for the lockfile that passed: one edited by hand to an
-`@cloudflare/workers-types` a day old was refused right after the original
-had passed, and the same edit to one seventeen days old went through.
-Dependabot waits the same week (`cooldown`), but its security updates do
-not, and whether its own pnpm then refuses a fix younger than a week is not
-measured. The exception is the fix a reviewed advisory names, though of the
-39 advisories alerted here from September to December 2026, after the first
+Nothing published less than a week ago gets past the install
+(`minimumReleaseAge` in `pnpm-workspace.yaml`), and that is held by the
+install, not by whoever updates: pnpm 11 checks the lockfile's registry
+entries on a frozen install that has not yet verified that lockfile, as well
+as when it resolves, so CI's install fails on a lockfile that took a younger
+release, however it was written. It fails after downloading the release, and
+no install script runs here at all (`allowBuilds`). An entry from git or a
+file has no publish date and is not checked; CLAUDE.md stops those.
+Measured: the current lockfile passes in about two seconds; on a tree with
+no `node_modules`, a 30-day age refused the seven entries younger than that;
+an exclusion written `name@version` exempts that release alone, so the next
+release of the same package is held again (a bare name would exempt every
+release, which `releaseAge.test.ts` refuses); and a pass is remembered on
+the machine ("verified 4m ago") but not for a changed lockfile: one edited
+by hand to an `@cloudflare/workers-types` a day old was refused right after
+the original had passed, and the same edit to one seventeen days old went
+through. CI does not keep that memory between runs. Two settings would undo
+it, `trustLockfile` and `minimumReleaseAgeStrict: false` -- the second lets
+an install take a young release and write the exclusion itself -- and the
+test refuses both, and an exclusion with no GHSA id beside it. Dependabot's
+version updates wait the same week (`cooldown`); its security updates do
+not. The one release that may be younger is the fix a reviewed advisory
+names (`minimumReleaseAgeExclude`; CLAUDE.md says when), though of the 39
+advisories alerted here from September to December 2026, after the first
 week's backlog, none came before its fix was a week old.
 
 Every evening at 18:30 UTC, half an hour after the Worker's cron,
