@@ -42,9 +42,12 @@ overrides:
   # Every miniflare here pins ws 8.21.0 exactly, which GHSA-37g9-w4hg-h9qr
   # (high) names, fixed in 8.23.0. It is the local runtime's and the tests'
   # WebSocket, in Node: none of it is in the Worker's bundle. Dependabot
-  # dismissed its alert for being a development dependency, and the
-  # advisory check in CI, which reads the lockfile whatever the scope, does
-  # not. Drop this once every miniflare here takes 8.23.0 or later.
+  # dismissed its alert by itself; the advisory check in CI, which reads the
+  # lockfile, did not. Copies of ws 8.21 bundled inside wrangler's, the
+  # pool's, miniflare's, vite's and vitest's own dist are beyond any
+  # override, as undici's in the pool is; they go with wrangler 4.171.0 and
+  # vite 8.4.0 or later, and the pool's when it is replaced. Drop this once
+  # every miniflare here takes 8.23.0 or later.
   "ws@>=8.0.0 <8.23.0": "8.23.1"
 
 # ISO-2022-JP read as mail clients read it, not as the Encoding Standard does:
