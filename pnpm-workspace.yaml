@@ -39,6 +39,13 @@ overrides:
   # pool's own options in Node, in the tests only: the Worker's zod is its
   # own dependency, already past the fix. Drop this when the pool goes.
   "@cloudflare/vitest-pool-workers>zod": "4.6.7"
+  # Every miniflare here pins ws 8.21.0 exactly, which GHSA-37g9-w4hg-h9qr
+  # (high) names, fixed in 8.23.0. It is the local runtime's and the tests'
+  # WebSocket, in Node: none of it is in the Worker's bundle. Dependabot
+  # dismissed its alert for being a development dependency, and the
+  # advisory check in CI, which reads the lockfile whatever the scope, does
+  # not. Drop this once every miniflare here takes 8.23.0 or later.
+  "ws@>=8.0.0 <8.23.0": "8.23.2"
 
 # ISO-2022-JP read as mail clients read it, not as the Encoding Standard does:
 # two escape sequences in a row gave a U+FFFD where the sender wrote nothing
