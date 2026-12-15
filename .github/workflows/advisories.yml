@@ -1,0 +1,49 @@
+name: Ask about advisories every week
+
+# The advisory check of deploy.yml, on main. deploy.yml asks only when
+# something is pushed, so an advisory published while nothing was went
+# unasked: in December 2026 nine Dependabot alerts stood for nine days, and
+# the check would have failed on two more that Dependabot did not show (one
+# it dismissed by itself, and a critical one it never raised).
+#
+# The owner's weekly check-in, a scheduled session on Tuesdays at 11:06
+# Japan time, starts this workflow by hand and reads that run with
+# Dependabot's alerts. It does not wait for the schedule, because GitHub
+# starts scheduled runs late: the night check's seventy started a median of
+# four and a half hours after their time, one over twenty hours, and one
+# night not at all, while a run started by hand starts at once.
+#
+# The schedule is the fallback, Tuesday 15:17 in Japan (06:17 UTC), after
+# the check-in: a week the check-in fixed passes it, and a week it did not
+# run, or could not fix, fails it, which GitHub mails to the owner as it does
+# the night check's.
+#
+# The job is deploy.yml's advisories job, step for step, and
+# workflowGuards.test.ts holds the two alike. Like every schedule here it is
+# turned off by GitHub after sixty days without a commit, which the night
+# check fails on first.
+on:
+  schedule:
+    - cron: '17 6 * * 2'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - name: Ask GitHub's advisory database about every locked package
+        run: node packages/worker/scripts/check-advisories.mjs
+        # The token every job is given, limited to reading by the workflow's
+        # permissions; for the rate limit, since the database is public.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

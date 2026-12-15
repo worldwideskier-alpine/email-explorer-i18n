@@ -1300,6 +1300,24 @@ that token. The judgement is `advisories.mjs`, tested in the worker pool
 advisory with no fixed release yet stops every merge and deploy until it is
 dealt with -- that is the point, and the decision is the owner's.
 
+The same check also runs on main without a push (`advisories.yml`), since
+deploy.yml asks only when something is pushed: in December 2026 nine alerts
+stood for nine days while nothing was. The owner's account holds a weekly
+check-in, a scheduled session on Tuesdays at 11:06 Japan time, that starts
+that workflow by hand, reads the run with Dependabot's alerts and, when
+anything is open, takes fixed releases at least two weeks old through the
+usual pull request, closing the Dependabot pull requests it took once the
+fix is live, as `.github/dependabot.yml` says. It starts the run itself
+rather than waiting for a scheduled one, because GitHub starts those late:
+the night check's seventy began a median of four and a half hours after
+their time, one over twenty hours, and one night not at all. The workflow's
+own schedule is the fallback, Tuesdays at 15:17 in Japan, after the
+check-in: a week the check-in fixed passes it, and a week it did not run or
+could not fix is mailed to the owner. The session lives on the account, not
+here, so a fork gets the workflow and not the check-in.
+`workflowGuards.test.ts` holds the job step for step to deploy.yml's, that
+it can be started by hand, and its schedule after the check-in.
+
 Every evening at 18:30 UTC, half an hour after the Worker's cron,
 `night-check.yml` reads `maintenance/last-run.json` and `backup-carry/`
 through the R2 API and fails when the night did not end well
