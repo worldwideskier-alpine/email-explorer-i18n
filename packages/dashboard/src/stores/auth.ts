@@ -362,7 +362,7 @@ export const useAuthStore = defineStore("auth", () => {
 	 *
 	 * The server's half used to be allowed to fail in silence: the screen
 	 * signed out and the session, its cookie and its push subscription lived
-	 * on for thirty days -- on a shared computer, for whoever came next. So
+	 * on for as long as it lasted -- on a shared computer, for whoever came next. So
 	 * the sign-out is written down before it is sent, and crossed off only
 	 * once the server has it; one that still fails after a second try is
 	 * sent again the next time this dashboard is opened
@@ -450,17 +450,25 @@ export const useAuthStore = defineStore("auth", () => {
 		loading.value = true;
 		try {
 			const response = await api.getCurrentUser(asking);
+			// Ended while it was asked, by another request's 401 or a
+			// sign-out, and perhaps somebody else is signed in here since:
+			// the answer is about nobody on this screen.
+			if (session.value?.id !== asking) return isAuthenticated.value;
 			// Update session with fresh data.
 			//
 			// The role has to be refreshed here as well as at sign-in. It is
-			// the Worker's answer, and a session is kept for thirty days: one
-			// stored by an older build, or before the person it belongs to
+			// the Worker's answer, and a session is kept for a month or, on a
+			// phone, for as long as it is used: one stored by an older build, or before the person it belongs to
 			// changed, would otherwise keep what it was stored with until
 			// they happened to sign out.
 			session.value = {
 				...session.value,
 				email: response.data.email,
 				role: response.data.role,
+				// A phone's session is moved on by this very question
+				// (keepSession in the Worker), and the time it had is what
+				// the router would otherwise go on asking about.
+				expiresAt: response.data.expiresAt,
 			};
 			if (storedSessionId() === asking) {
 				localStorage.setItem("session", JSON.stringify(session.value));
@@ -476,6 +484,7 @@ export const useAuthStore = defineStore("auth", () => {
 			// And only a 401. This route answers 200 or 401; a 403 here comes
 			// from the Access check in front of it, which says nothing about
 			// this session.
+			if (session.value?.id !== asking) return isAuthenticated.value;
 			if (err?.response?.status === 401) {
 				sessionEndedByItself();
 				return false;

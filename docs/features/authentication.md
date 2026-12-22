@@ -61,7 +61,23 @@ exist.
 
 ### Sessions
 
-- A session lasts **30 days from signing in**, and then you sign in again.
+- On a **phone or a tablet** a session lasts **a year from when you last
+  opened the app**, and opening it starts the year again. A phone you use is
+  not asked to sign in again because time passed; its own screen lock is what
+  guards it, so use one. A phone already signed in when this was deployed is
+  carried over the next time you open the app on it.
+- On a **computer** a session lasts **30 days from signing in**, and then you
+  sign in again.
+- **Root's** session lasts 30 days from signing in on any device: root can
+  delete everybody's account.
+- Which one a device is, is decided when it signs in. A Windows tablet counts
+  as a computer.
+- Clearing the browser's data signs the device out. So can the browser
+  itself, for a site it has not been used on for a while; the app installed
+  to the home screen is the way to avoid that where a browser does it.
+- **A lost phone** stays signed in until you end it: change the password of
+  the sign-in address it uses, from another device. Every other device on
+  that address is signed out at once, and its notifications stop.
 - The Worker sets it as an `HttpOnly; Secure; SameSite=Strict` cookie, and
   the dashboard also keeps the same token in the browser's storage and sends
   it with each request. So a script running in the page could read it: the
@@ -194,7 +210,8 @@ The first account already exists. Ask root to make one for you.
 
 ### Sent back to the sign-in page
 
-The session ended: 30 days passed, you signed out elsewhere, your password
+The session ended: its time passed (see [Sessions](#sessions)), you signed
+out there, your password
 was changed or reset, or root deleted the account. Sign in again. If you were
 writing something when it happened, the page stays until you move away, so
 the text can be copied first.

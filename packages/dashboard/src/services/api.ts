@@ -1,4 +1,5 @@
 import axios, { type AxiosRequestConfig } from "axios";
+import { deviceKind } from "@/utils/deviceKind";
 import { somethingIsBeingWritten } from "./appUpdate";
 import { sessionEnded, sessionGeneration } from "./sessionEnd";
 
@@ -21,15 +22,19 @@ declare module "axios" {
 		 */
 		asSession?: string;
 		/**
-		 * An answer that writes into nothing of a session's -- a sign-out's,
-		 * which says only whether the server heard it -- and so settles
+		 * An answer whose caller writes into nothing of a session that is no
+		 * longer its own -- a sign-out's, which says only whether the server
+		 * heard it, and checkAuth's, which looks first -- and so settles
 		 * whatever has ended since it was sent (see sentUnderAnEndedSession).
 		 * Left unsettled, a 401 met elsewhere while it was on its way held
-		 * the sign-out for ever.
+		 * the sign-out for ever, and left the sign-in button disabled.
 		 */
 		settlesAfterTheSessionEnds?: boolean;
 	}
 }
+
+/** What the Worker decides a session's length by; see deviceKind. */
+const onThisDevice = () => ({ "X-Device-Kind": deviceKind() });
 
 /** The session a request was sent under; see sessionGeneration. */
 const SENT_UNDER = Symbol("sessionGeneration");
@@ -154,13 +159,17 @@ export default {
 	// Auth
 	// turnstileToken: from the widget, when root has turned Turnstile on.
 	register: (email: string, password: string, turnstileToken?: string) =>
-		apiClient.post("/api/v1/auth/register", {
-			email,
-			password,
-			turnstileToken,
-		}),
+		apiClient.post(
+			"/api/v1/auth/register",
+			{ email, password, turnstileToken },
+			{ headers: onThisDevice() },
+		),
 	login: (email: string, password: string, turnstileToken?: string) =>
-		apiClient.post("/api/v1/auth/login", { email, password, turnstileToken }),
+		apiClient.post(
+			"/api/v1/auth/login",
+			{ email, password, turnstileToken },
+			{ headers: onThisDevice() },
+		),
 	logout: (session: string) =>
 		apiClient.post("/api/v1/auth/logout", null, {
 			asSession: session,
@@ -168,10 +177,11 @@ export default {
 		}),
 	// About the session named, when one is: see checkAuth.
 	getCurrentUser: (session?: string) =>
-		apiClient.get(
-			"/api/v1/auth/me",
-			session === undefined ? undefined : { asSession: session },
-		),
+		apiClient.get("/api/v1/auth/me", {
+			headers: onThisDevice(),
+			settlesAfterTheSessionEnds: true,
+			...(session === undefined ? {} : { asSession: session }),
+		}),
 	// The locale travels with the request because the recovery mail is written
 	// server-side: it should arrive in the language the user is reading.
 	forgotPassword: (email: string, locale: string, turnstileToken?: string) =>

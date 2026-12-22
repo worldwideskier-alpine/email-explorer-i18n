@@ -157,20 +157,33 @@ const router = createRouter({
 
 // Navigation guard for authentication
 /**
- * The stored session is asked about once per page load, and not again.
+ * The stored session is asked about once per page load, and again once a day
+ * in a page that stays open.
  *
- * It is written at sign-in and then trusted for thirty days, which is wrong
- * in two ways that both bite. The role is the Worker's answer, and one stored
+ * It is written at sign-in and then trusted for as long as it lasts, which is
+ * wrong in two ways that both bite. The role is the Worker's answer, and one stored
  * weeks ago is not asked again without this. And an account deleted by root
  * keeps a session that still looks valid here, so the screens render and
  * every request behind them fails.
  *
- * Once per load rather than per navigation: this is a request, and moving
- * between two screens is not new information. The exception is a session
+ * Not per navigation: this is a request, and moving between two screens is
+ * not new information. Once a day because the question is also what keeps a
+ * phone's session going (the Worker's session-life.ts), and an app left open
+ * is used without ever being loaded again. The other exception is a session
  * whose stored time has passed, which is asked about at each navigation
  * until the server agrees.
  */
-let sessionRefreshed = false;
+let sessionAskedAt: number | null = null;
+const ASK_AGAIN_AFTER_MS = 24 * 60 * 60 * 1000;
+
+const sessionIsDue = (expiresAt: number, loading: boolean) => {
+	const now = Date.now();
+	return (
+		sessionAskedAt === null ||
+		(!loading &&
+			(expiresAt < now || now - sessionAskedAt >= ASK_AGAIN_AFTER_MS))
+	);
+};
 
 /**
  * Where root may go besides its own screen: its password and sign-in address
@@ -186,16 +199,13 @@ const ROOT_MAY_OPEN = ["Root", "Account"];
 router.beforeEach(async (to) => {
 	const authStore = useAuthStore();
 
-	// Once per page, and again whenever the session's time has passed by
+	// Once per page, once a day after that, and again whenever the session's time has passed by
 	// this device's clock -- which the server is asked about rather than
 	// believed (checkAuth). The session is forgotten here, and not signed
 	// out, if the server says it is gone: see sessionEndedByItself.
 	const held = authStore.session;
-	if (
-		held &&
-		(!sessionRefreshed || (held.expiresAt < Date.now() && !authStore.loading))
-	) {
-		sessionRefreshed = true;
+	if (held && sessionIsDue(held.expiresAt, authStore.loading)) {
+		sessionAskedAt = Date.now();
 		await authStore.checkAuth();
 		// Found gone just now, with something being written: the navigation
 		// does not happen, so the text stays on screen to be copied, as it

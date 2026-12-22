@@ -29,6 +29,13 @@ import { ANOTHER_PERSONS_MAILBOX } from "../people";
 import { dismissEmailNotification } from "../push-notify";
 import { getBytes } from "../r2-retry";
 import {
+	COMPUTER_SESSION_MS,
+	type DeviceKind,
+	KEEP_EVERY_MS,
+	outlastsAMonth,
+	PHONE_SESSION_MS,
+} from "../session-life";
+import {
 	asksAgainLater,
 	GIVE_UP_AFTER_MS,
 	GIVEN_UP_KEPT_MS,
@@ -144,10 +151,10 @@ const MAX_BOUND = 100;
  * Not to sign anybody in: an expired session signs in nobody, kept or not
  * (validateSession). It is kept so that the push subscription bound to it is
  * still known as somebody's device for that long, and new mail can tell the
- * device to open the app (push-notify.ts). A session ends thirty days after
- * sign-in and nothing renews it, so a phone that only ever showed
- * notifications fell silent on the thirtieth day with its switch still on,
- * and nothing anywhere said why. After this the row and its subscription go.
+ * device to open the app (push-notify.ts). A session runs out on a device
+ * nobody opens the app on (session-life.ts), and one that only ever showed
+ * notifications fell silent that day with its switch still on, and nothing
+ * anywhere said why. After this the row and its subscription go.
  */
 export const LAPSED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -538,11 +545,16 @@ export class MailboxDO extends DurableObject<Env> {
 	 * the call that verified the password. Granted by a later call, a
 	 * password change landing between the two left browsers that had proved
 	 * the old password trusted under the new one -- ten of ten, measured.
+	 *
+	 * `kind` is what the session is made on, which decides how long it lasts
+	 * (session-life.ts). Always written: a session with none is one from
+	 * before there were kinds, and only those may still be told theirs.
 	 */
 	async login(
 		email: string,
 		password: string,
 		device?: DeviceStanding,
+		kind: DeviceKind = "computer",
 	): Promise<Session | null> {
 		if (!this.#isAuthDO) throw new Error("Not an auth DO");
 
@@ -562,10 +574,14 @@ export class MailboxDO extends DurableObject<Env> {
 			return null;
 		}
 
-		// Create session (30 days expiry)
+		// Create session
 		const sessionId = this.#generateToken();
 		const now = Date.now();
-		const expiresAt = now + 30 * 24 * 60 * 60 * 1000;
+		const expiresAt =
+			now +
+			(outlastsAMonth(kind, this.#isRootsLogin(userId))
+				? PHONE_SESSION_MS
+				: COMPUTER_SESSION_MS);
 
 		// What the password was just verified against: the browser's standing
 		// is bound to it, not to whatever the row holds by the time it is
@@ -631,6 +647,7 @@ export class MailboxDO extends DurableObject<Env> {
 					user_id: userId,
 					expires_at: expiresAt,
 					created_at: now,
+					device_kind: kind,
 				},
 			})
 			.execute();
@@ -705,6 +722,70 @@ export class MailboxDO extends DurableObject<Env> {
 			isAdmin: userResult.results.is_admin === 1,
 			expiresAt,
 		};
+	}
+
+	/** Whether this login is one of root's own. */
+	#isRootsLogin(userId: string): boolean {
+		return (
+			this.ctx.storage.sql
+				.exec(
+					"SELECT 1 FROM users JOIN app_roles ON app_roles.id = 1 AND app_roles.root_person_id = users.person_id WHERE users.id = ?",
+					userId,
+				)
+				.toArray().length > 0
+		);
+	}
+
+	/**
+	 * Auth operation: the app was opened with this session, on what it says.
+	 *
+	 * Moves a phone's session on to a year from now (session-life.ts), and
+	 * answers when it runs out, whether use moves it, and whether this did;
+	 * null when it is not a live session. `said` is taken only while the session has no kind.
+	 *
+	 * Asked for by /auth/me and by nothing else, so a session is kept by the
+	 * app being opened and not by, say, a picture in a message. One step with
+	 * nothing awaited in it: a session ended while this is on its way is
+	 * gone, and is not put back.
+	 */
+	async keepSession(
+		sessionId: string,
+		said: DeviceKind | null,
+	): Promise<{ expiresAt: number; movesOn: boolean; moved: boolean } | null> {
+		if (!this.#isAuthDO) throw new Error("Not an auth DO");
+
+		const now = Date.now();
+		const row = this.ctx.storage.sql
+			.exec(
+				"SELECT user_id, expires_at, device_kind FROM sessions WHERE id = ? AND expires_at > ?",
+				sessionId,
+				now,
+			)
+			.toArray()[0];
+		if (!row) return null;
+
+		const kind = row.device_kind ?? said;
+		if (kind !== row.device_kind) {
+			this.ctx.storage.sql.exec(
+				"UPDATE sessions SET device_kind = ? WHERE id = ?",
+				kind,
+				sessionId,
+			);
+		}
+		const held = Number(row.expires_at);
+		if (!outlastsAMonth(kind, this.#isRootsLogin(String(row.user_id)))) {
+			return { expiresAt: held, movesOn: false, moved: false };
+		}
+		const kept = now + PHONE_SESSION_MS;
+		if (kept - held < KEEP_EVERY_MS) {
+			return { expiresAt: held, movesOn: true, moved: false };
+		}
+		this.ctx.storage.sql.exec(
+			"UPDATE sessions SET expires_at = ? WHERE id = ?",
+			kept,
+			sessionId,
+		);
+		return { expiresAt: kept, movesOn: true, moved: true };
 	}
 
 	/**

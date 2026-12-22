@@ -157,8 +157,8 @@ async function holdersOf(env: Env, mailboxId: string) {
 /**
  * What a device whose session has run out is sent instead of the message:
  * that there is new mail and to open the app, in its language. No sender,
- * subject, mailbox or message: the device may be one its owner has lost,
- * which is the reason a session ends at all.
+ * subject, mailbox or message: the device may be one its owner has lost, and
+ * nobody has shown for a while that they still have it.
  *
  * One tag for all of them, so a later one replaces the one before rather
  * than stacking beside it; pushTargetsForNewMail sends at most one a day.

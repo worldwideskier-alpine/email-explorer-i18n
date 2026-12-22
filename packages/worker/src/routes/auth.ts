@@ -12,6 +12,7 @@ import { buildEmailChangeEmail, MAIL_LOCALES } from "../mail-templates";
 import { ANOTHER_PERSONS_MAILBOX } from "../people";
 import { sendEmail } from "../resend";
 import { roleOf } from "../roles";
+import { deviceKindOf } from "../session-life";
 import {
 	accountChangeThrottleRules,
 	clientIp,
@@ -191,6 +192,12 @@ function getSessionToken(c: AppContext): string | null {
 	return sessionTokenOf(c.req.raw);
 }
 
+/** The cookie lasts as long as the session it names. */
+function sessionCookie(session: { id: string; expiresAt: number }): string {
+	const seconds = Math.floor((session.expiresAt - Date.now()) / 1000);
+	return `session=${session.id}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${seconds}`;
+}
+
 /**
  * Hands a new session to the browser: the cookie, and the session with its
  * role, which the dashboard decides which screen to open from before it has
@@ -202,8 +209,7 @@ async function startSession(
 	session: Awaited<ReturnType<ReturnType<typeof getAuthDO>["login"]>>,
 ) {
 	if (!session) return null;
-	const cookie = `session=${session.id}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${30 * 24 * 60 * 60}`;
-	c.header("Set-Cookie", cookie);
+	c.header("Set-Cookie", sessionCookie(session));
 	const [personId, rootPersonId] = await Promise.all([
 		authDO.getPersonId(session.userId),
 		authDO.getRootPersonId(),
@@ -296,10 +302,12 @@ export class PostRegister extends OpenAPIRoute {
 			const session = await startSession(
 				c,
 				authDO,
-				await authDO.login(email, password, {
-					trusted: null,
-					grant: await deviceHash(deviceToken),
-				}),
+				await authDO.login(
+					email,
+					password,
+					{ trusted: null, grant: await deviceHash(deviceToken) },
+					deviceKindOf(c.req.raw) ?? "computer",
+				),
 			);
 			if (session) {
 				c.header("Set-Cookie", deviceCookie(deviceToken), { append: true });
@@ -383,10 +391,12 @@ export class PostLogin extends OpenAPIRoute {
 		// A new token at every sign-in, granted inside login, in the call
 		// that verifies the password; the one presented is retired there.
 		const deviceToken = newDeviceToken();
-		const session = await authDO.login(email, password, {
-			trusted,
-			grant: await deviceHash(deviceToken),
-		});
+		const session = await authDO.login(
+			email,
+			password,
+			{ trusted, grant: await deviceHash(deviceToken) },
+			deviceKindOf(c.req.raw) ?? "computer",
+		);
 
 		if (!session) {
 			return c.json({ error: "Invalid credentials" }, 401);
@@ -732,6 +742,12 @@ export class PostLogout extends OpenAPIRoute {
 	}
 }
 
+/**
+ * Who is signed in, which the dashboard asks when it is opened -- and so
+ * where a phone's session is moved on (keepSession). The session cookie is
+ * given its new life with it: it signs in the pictures in a message, and one
+ * left at its first length ran out under a session that had not.
+ */
 export class GetMe extends OpenAPIRoute {
 	schema = {
 		summary: "Get current user",
@@ -754,7 +770,27 @@ export class GetMe extends OpenAPIRoute {
 		if (!session) {
 			return c.json({ error: "Unauthorized" }, 401);
 		}
-		return c.json(session);
+		const authDO = getAuthDO(c.env);
+		const kept = await authDO.keepSession(session.id, deviceKindOf(c.req.raw));
+		if (!kept) return c.json({ error: "Unauthorized" }, 401);
+		const answer = { ...session, expiresAt: kept.expiresAt };
+		if (kept.movesOn) {
+			// Not over the cookie of somebody else signed in here since, in
+			// another tab: it would sign their pictures in as this person.
+			// One naming a session that is over is nobody's. And its own only
+			// when there is a new life to give it, once a day at most: an
+			// answer that arrives after somebody else has signed in puts this
+			// person's back, so it is not sent for nothing.
+			const cookie = sessionTokenFrom(null, c.req.header("Cookie") ?? null);
+			if (
+				!cookie ||
+				(cookie === session.id && kept.moved) ||
+				!(await authDO.validateSession(cookie))
+			) {
+				c.header("Set-Cookie", sessionCookie(answer));
+			}
+		}
+		return c.json(answer);
 	}
 }
 
