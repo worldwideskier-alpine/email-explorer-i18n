@@ -151,7 +151,17 @@
             <p v-if="email.bcc" class="text-sm text-gray-600 dark:text-gray-400 truncate">{{ t("emailDetail.bcc") }}{{ email.bcc }}</p>
           </div>
         </div>
-        <p class="text-sm text-gray-500 dark:text-gray-400 font-medium flex-shrink-0">{{ formatFullDate(email.date) }}</p>
+        <div class="flex items-center gap-3 flex-shrink-0">
+          <p class="text-sm text-gray-500 dark:text-gray-400 font-medium">{{ formatFullDate(email.date) }}</p>
+          <!-- Where the whole message scrolls, its attachments are at the end
+               of it: said here, so that nobody has to get there to know. -->
+          <button v-if="scrollsWhole && visibleAttachments.length > 0" type="button" @click="showAttachments" class="flex items-center gap-1 px-2 py-1 -my-1 rounded-lg text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-gray-700/50 cursor-pointer" :title="t('emailDetail.attachments')" :aria-label="`${t('emailDetail.attachments')} (${visibleAttachments.length})`" data-test="to-attachments">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+            </svg>
+            {{ visibleAttachments.length }}
+          </button>
+        </div>
       </div>
     </div>
     <div class="flex-grow">
@@ -159,9 +169,10 @@
         :body="emailBodyWithInlineImages"
         :disable-links="blocksRemoteContent"
         :block-remote-content="blocksRemoteContent"
+        :grows="scrollsWhole"
       />
     </div>
-    <div v-if="visibleAttachments.length > 0" class="p-6 sm:p-8 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-900/30">
+    <div v-if="visibleAttachments.length > 0" ref="attachmentsBox" class="p-6 sm:p-8 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-900/30">
       <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5 flex items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
@@ -247,6 +258,25 @@ const router = useRouter();
 const isMoveMenuOpen = ref(false);
 const moveMenu = ref<HTMLElement | null>(null);
 
+/**
+ * On a phone, held either way, the message scrolls as one: subject, actions,
+ * message, attachments. Held in place there, the header left the message half
+ * the screen, and a long subject left it next to nothing. A computer has the
+ * room, and keeps the actions and the attachments in sight.
+ */
+const phoneSized = window.matchMedia?.(
+	"(max-width: 639px), (max-height: 500px)",
+);
+const scrollsWhole = ref(phoneSized?.matches ?? false);
+const onScreenChange = (now: MediaQueryListEvent) => {
+	scrollsWhole.value = now.matches;
+};
+phoneSized?.addEventListener?.("change", onScreenChange);
+
+const attachmentsBox = ref<HTMLElement | null>(null);
+const showAttachments = () =>
+	attachmentsBox.value?.scrollIntoView({ block: "start" });
+
 const handleClickOutside = (event: MouseEvent) => {
 	if (moveMenu.value && !moveMenu.value.contains(event.target as Node)) {
 		isMoveMenuOpen.value = false;
@@ -262,6 +292,7 @@ watch(isMoveMenuOpen, (isOpen) => {
 });
 
 onBeforeUnmount(() => {
+	phoneSized?.removeEventListener?.("change", onScreenChange);
 	document.removeEventListener("click", handleClickOutside);
 });
 
