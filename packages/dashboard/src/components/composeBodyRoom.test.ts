@@ -141,7 +141,9 @@ describe("the message keeps its room in the compose dialog", () => {
 			middle.querySelector('input[type="checkbox"]') as HTMLInputElement
 		).click();
 		await settle();
-		const box = middle.querySelector("textarea") as HTMLTextAreaElement;
+		const box = middle.querySelector(
+			"textarea:not(#subject)",
+		) as HTMLTextAreaElement;
 		expect(box).not.toBeNull();
 		expect([...box.classList]).toContain("min-h-[300px]");
 		for (const wrapper of between(box, middle)) {

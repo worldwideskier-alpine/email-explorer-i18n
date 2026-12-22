@@ -452,7 +452,8 @@ are still checked, by the `tsc` that runs before the worker tests.
   -- at sign-in, where saying nothing is a computer, or the first time it is
   said for a session from before
   (`11_session_device_kind`) -- so a token copied off a computer cannot be
-  made to last by calling itself a phone. A phone lost without a lock reads
+  made to last by calling itself a phone, except one from before that nobody
+  has said it for yet. A phone lost without a lock reads
   the mail until its password is changed; that is the price, and the guide
   says so. `session-life.test.ts`, `deviceKind.test.ts`, `guard.test.ts`.
 - **A session that runs out leaves its device a reminder, not the mail.** A
@@ -1190,6 +1191,25 @@ are still checked, by the `tsc` that runs before the worker tests.
   landscape sizes once the toast went. The toast now says it only when the
   banner cannot be seen, as in the compose dialog: beside it, it repeated
   the banner over Create for its three seconds (`createMailboxReach.test.ts`).
+- **A subject is read whole.** On 2026-12-22 the owner could read no
+  subject to its end on a phone: the list, an open message and the compose
+  dialog held it to one line and cut it, and in the list the date and the buttons took their share of that line
+  first. It wraps now, wherever it is shown. In the list it has lines of its
+  own under the sender's, whose height is fixed (`min-h-9`) so that the
+  buttons that come up under a pointer do not move the rows; an open message
+  gives it the line and puts the actions on the next where both do not fit;
+  in the compose dialog it is a `<textarea>` that grows (`field-sizing`).
+  What the `<input>` did for free is done by hand there: a line break becomes
+  a space, since a subject is one line in the mail; Enter sends on a computer,
+  unless an input method is composing (Safari says so only by `keyCode` 229),
+  and `send()` refuses a second one, since `requestSubmit()` does not ask
+  whether the button is disabled; and on a phone Enter goes on to the message,
+  as Android's keyboard did with the `<input>` -- given a box, it sends the
+  key, and the mail would have gone half written. Only the lists have a limit, twelve lines, because a
+  subject is the sender's and an endless one would push every other message
+  off the screen; the open message and the compose dialog have none. `subjectInFull.test.ts` holds
+  the classes; jsdom lays nothing out, so measure in Chromium after changing
+  a row that holds a subject.
 - **The compose dialog's middle scrolls; the message keeps its room.** Its
   middle is a flex column, and the message's wrapper carried `min-h-0`, so
   when the fields and the attachments needed more than the dialog had, the

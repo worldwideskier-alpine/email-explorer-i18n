@@ -23,13 +23,14 @@
     <ul v-else class="divide-y divide-gray-200 dark:divide-gray-700">
       <li v-for="email in shown" :key="email.id">
         <router-link :to="{ name: 'EmailDetail', params: { id: email.id }, query: email.folder_id ? { fromFolder: email.folder_id } : {} }" class="block p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-4">
             <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ email.sender }}</p>
-            <p class="text-xs text-gray-500 dark:text-gray-400">{{ formatListDate(email.date) }}</p>
+            <p class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">{{ formatListDate(email.date) }}</p>
           </div>
-          <div class="flex items-center gap-1.5 mt-1">
-            <SentOnMarks :replied-at="email.replied_at" :forwarded-at="email.forwarded_at" />
-            <p class="text-sm text-gray-800 dark:text-gray-300">{{ email.subject }}</p>
+          <!-- As in the list: whole, wrapped, and of no more than twelve lines. -->
+          <div class="flex items-start gap-1.5 mt-1">
+            <SentOnMarks class="mt-0.5" :replied-at="email.replied_at" :forwarded-at="email.forwarded_at" />
+            <p class="text-sm text-gray-800 dark:text-gray-300 min-w-0 break-words line-clamp-12">{{ email.subject }}</p>
           </div>
         </router-link>
       </li>

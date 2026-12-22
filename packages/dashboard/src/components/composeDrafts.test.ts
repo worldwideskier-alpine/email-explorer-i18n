@@ -125,7 +125,9 @@ describe("a draft written as plain text", () => {
 		) as HTMLInputElement;
 		plain.click();
 		await settle();
-		const box = host.querySelector("textarea") as HTMLTextAreaElement;
+		const box = host.querySelector(
+			"textarea:not(#subject)",
+		) as HTMLTextAreaElement;
 		box.value = "line one\nline two";
 		box.dispatchEvent(new Event("input"));
 		await nextTick();
@@ -139,6 +141,111 @@ describe("a draft written as plain text", () => {
 			/line one[\s\S]*line two/,
 		);
 		expect(sent.html).toMatch(/line one(<br>|<\/p>)/);
+	});
+});
+
+/**
+ * The subject is a box that grows, so a long one is read whole; what is typed
+ * into it is still one line, as in the field it was.
+ */
+describe("the subject", () => {
+	const box = () => host.querySelector("#subject") as HTMLTextAreaElement;
+
+	it("keeps no line break pasted into it", async () => {
+		await openComposer({ mode: "new", originalEmail: null });
+		box().value = "one\r\n  two\nthree";
+		box().dispatchEvent(new Event("input"));
+		await nextTick();
+		expect(box().value).toBe("one two three");
+		await press("compose.saveDraft");
+		expect((saveDraft.mock.calls[0] as unknown[])[1]).toMatchObject({
+			subject: "one two three",
+		});
+	});
+
+	it.each([
+		["one\r\n  two\nthree", "one two three"],
+		["Title\r\n", "Title"],
+		["\n", ""],
+	])("takes no line break from what is pasted: %j", async (text, line) => {
+		await openComposer({ mode: "new", originalEmail: null });
+		const typed = vi.fn(() => true);
+		document.execCommand = typed as never;
+		const event = Object.assign(new Event("paste", { cancelable: true }), {
+			clipboardData: { getData: () => text },
+		});
+		box().dispatchEvent(event);
+		expect(event.defaultPrevented).toBe(true);
+		expect(typed.mock.calls).toEqual(line ? [["insertText", false, line]] : []);
+	});
+
+	const enter = (init: KeyboardEventInit = {}) => {
+		const event = new KeyboardEvent("keydown", {
+			key: "Enter",
+			keyCode: 13,
+			cancelable: true,
+			...init,
+		});
+		box().dispatchEvent(event);
+		return event.defaultPrevented;
+	};
+
+	it.each([
+		["one still composing", { isComposing: true }],
+		["Safari's, which ends the composition first", { keyCode: 229 }],
+	])("leaves an input method its Enter: %s", async (_name, init) => {
+		await openComposer({ mode: "reply", originalEmail: PARENT });
+		expect(enter(init)).toBe(false);
+		await settle();
+		expect(replyToEmail).not.toHaveBeenCalled();
+	});
+
+	/**
+	 * Enter used to do nothing while the button was disabled. Asked for by
+	 * requestSubmit(), each press sent the mail again.
+	 */
+	it("sends once on Enter, however often it is pressed", async () => {
+		await openComposer({ mode: "reply", originalEmail: PARENT });
+		let sent = () => {};
+		replyToEmail.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					sent = () => resolve({ data: {} });
+				}),
+		);
+		expect(enter({ repeat: true })).toBe(true);
+		await settle();
+		expect(replyToEmail).not.toHaveBeenCalled();
+		expect(enter()).toBe(true);
+		await settle();
+		enter();
+		await settle();
+		expect(replyToEmail).toHaveBeenCalledTimes(1);
+		sent();
+		await settle();
+	});
+
+	it("goes on to the message on a phone, and sends nothing", async () => {
+		vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+			"Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0 Mobile",
+		);
+		try {
+			await openComposer({ mode: "reply", originalEmail: PARENT });
+			(
+				host.querySelector('input[type="checkbox"]') as HTMLInputElement
+			).click();
+			await settle();
+			expect(box().getAttribute("enterkeyhint")).toBe("next");
+			box().focus();
+			expect(enter()).toBe(true);
+			await settle();
+			expect(document.activeElement).toBe(
+				host.querySelector("textarea:not(#subject)"),
+			);
+			expect(replyToEmail).not.toHaveBeenCalled();
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 });
 

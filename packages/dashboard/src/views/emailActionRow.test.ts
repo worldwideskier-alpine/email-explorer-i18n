@@ -9,8 +9,7 @@ import { describe, expect, it } from "vitest";
  * were bidding for the same width, and `flex-wrap` let the row be the one
  * that gave, because a wrapping row is allowed to ask for less.
  *
- * What holds it now is two things together, and either alone brings the row
- * back: the row does not wrap, so the subject truncates instead; and each
+ * What holds it now is two things together: the row does not wrap, and each
  * action is `flex-1`, so nine of them share whatever width there is rather
  * than each claiming a fixed 40px that only a desktop has.
  *
@@ -98,22 +97,17 @@ describe("the actions on an open message", () => {
 
 	/**
 	 * From md to lg the sidebar is shown and the card is at its narrowest
-	 * above a phone: nine 40px actions and their gaps needed 424px, the
-	 * subject's group (allowed to shrink to nothing) gave way, and Back was
-	 * drawn under Reply -- measured, a tap on Back opened a reply at 768-828px,
-	 * and to 847px once the card scrolls beside a scrollbar that takes room.
-	 * In that band only, the actions take 6px of padding and 2px of gap, and
-	 * the subject's group keeps 52px, Back's 40 and its gap.
+	 * above a phone: nine 40px actions and their gaps needed 424px. In that
+	 * band only, the actions take 6px of padding and 2px of gap. The subject's
+	 * group used to be allowed to shrink to nothing beside them, and Back was
+	 * drawn under Reply -- measured, a tap on Back opened a reply at 768-828px.
+	 * Now the two go on lines of their own when they do not fit on one, so the
+	 * group has no way to be pressed (subjectInFull.test.ts).
 	 */
 	it("leaves Back its room where the sidebar narrows the card", () => {
 		const actionPadding = actionRow.match(/\bmd:max-lg:p-1\.5\b/g) ?? [];
 		expect(actionPadding.length).toBe(10);
 		expect(rowClasses).toContain("md:max-lg:gap-0.5");
-		const subjectGroup = emailDetail.slice(0, emailDetail.indexOf("</h1>"));
-		const groupClasses = [...subjectGroup.matchAll(/class="([^"]*)"/g)]
-			.map((match) => match[1])
-			.filter((classes) => classes.includes("min-w-0"))[0];
-		expect(groupClasses).toContain("md:max-lg:min-w-[3.25rem]");
 	});
 
 	it("keeps the icons 20px whatever the button comes out at", () => {

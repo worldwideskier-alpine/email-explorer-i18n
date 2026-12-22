@@ -30,19 +30,19 @@
         >
         <a
           :href="href"
-          class="block px-6 py-4"
+          class="block px-6 py-3"
           @click="handleRowClick($event, email, navigate)"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div class="flex-grow overflow-hidden min-w-0">
-              <div class="flex items-center gap-2 mb-1">
-                <div v-if="!email.read" class="w-2 h-2 bg-indigo-600 dark:bg-indigo-400 rounded-full flex-shrink-0"></div>
-                <p class="text-sm font-semibold text-gray-900 dark:text-white truncate" :class="{'font-bold': !email.read}">{{ email.sender }}</p>
-              </div>
-              <div class="flex items-center gap-1.5 min-w-0">
-                <SentOnMarks :replied-at="email.replied_at" :forwarded-at="email.forwarded_at" />
-                <p class="text-base text-gray-800 dark:text-gray-300 truncate" :class="{'font-semibold': !email.read, 'font-normal': email.read}">{{ email.subject }}</p>
-              </div>
+          <!-- The sender beside the date or the buttons, and the subject on
+               lines of its own under both, as wide as the row. Beside the
+               buttons it was cut off at nine or ten characters on a phone.
+               The first line is as tall as the buttons whether they are shown
+               or not (min-h-9), and the subject's width does not depend on
+               them, so hovering over a row moves nothing. -->
+          <div class="flex items-center justify-between gap-4 min-h-9">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <div v-if="!email.read" class="w-2 h-2 bg-indigo-600 dark:bg-indigo-400 rounded-full flex-shrink-0"></div>
+              <p class="text-sm font-semibold text-gray-900 dark:text-white truncate" :class="{'font-bold': !email.read}">{{ email.sender }}</p>
             </div>
             <div class="flex-shrink-0 flex items-center gap-2">
               <p class="text-xs text-gray-500 dark:text-gray-400 hidden sm:block sm:group-hover:hidden sm:group-focus-within:hidden sm:pointer-coarse:hidden whitespace-nowrap">{{ formatListDate(email.date) }}</p>
@@ -91,6 +91,14 @@
                 </button>
               </div>
             </div>
+          </div>
+          <!-- Whole, wrapped. Twelve lines at most, which no subject people
+               write comes to: it is the sender's to choose and has no limit,
+               and one of a hundred lines would push every other message off
+               the screen. The message itself shows it to the end. -->
+          <div class="flex items-start gap-1.5">
+            <SentOnMarks class="mt-1" :replied-at="email.replied_at" :forwarded-at="email.forwarded_at" />
+            <p class="text-base text-gray-800 dark:text-gray-300 min-w-0 break-words line-clamp-12" :class="{'font-semibold': !email.read, 'font-normal': email.read}">{{ email.subject }}</p>
           </div>
         </a>
         </router-link>

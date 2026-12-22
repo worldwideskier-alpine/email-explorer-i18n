@@ -100,8 +100,8 @@ export function somethingIsBeingWritten(doc: Document): boolean {
 		if (editor.closest(NOT_WRITING)) continue;
 		if ((editor.textContent ?? "").trim()) return true;
 	}
-	// A filled box is writing too: the composer's To and Subject are inputs,
-	// and so is a picked attachment. Only boxes someone can type into --
+	// A filled box is writing too: the composer's To is an input, and so is
+	// a picked attachment. Only boxes someone can type into --
 	// a disabled one showing a stored value is not being written.
 	for (const field of doc.querySelectorAll("input")) {
 		if (field.disabled || field.readOnly || field.closest(NOT_WRITING)) {

@@ -88,8 +88,8 @@ describe("the replied and forwarded signs", () => {
 
 	it("are shown on the list and on search results", () => {
 		for (const [file, source] of Object.entries(sources)) {
-			expect(source, file).toContain(
-				'<SentOnMarks :replied-at="email.replied_at" :forwarded-at="email.forwarded_at" />',
+			expect(source, file).toMatch(
+				/<SentOnMarks [^>]*:replied-at="email\.replied_at" :forwarded-at="email\.forwarded_at" \/>/,
 			);
 		}
 	});
