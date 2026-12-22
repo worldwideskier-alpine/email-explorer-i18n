@@ -339,15 +339,12 @@ describe("a frame as tall as its message", () => {
 			'<html style="height: 100% !important"><body><p>x</p></body></html>',
 		]) {
 			const html = prepareFrame(message, { asTallAsMessage: true });
-			const { documentElement } = new DOMParser().parseFromString(
-				html,
-				"text/html",
-			);
-			expect(documentElement.getAttribute("style")).toBe(
-				"overscroll-behavior: auto !important; height: auto !important; min-height: 0 !important",
+			const [root] = /<html[^>]*>/.exec(html) ?? [];
+			expect(root).toBe(
+				'<html style="overscroll-behavior: auto !important; height: auto !important; min-height: 0 !important">',
 			);
 			// Not the fallback: the message is still there.
-			expect(documentElement.textContent).toContain("x");
+			expect(html).toContain("<p>x</p>");
 		}
 	});
 });
