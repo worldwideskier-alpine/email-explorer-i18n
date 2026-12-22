@@ -91,8 +91,30 @@ describe("the actions on an open message", () => {
 		// is why the button takes w-full instead.
 		const shares = actionRow.match(/\bflex-1\b/g) ?? [];
 		expect(shares.length).toBe(10);
-		expect(actionRow).toContain('<div class="relative flex-1" ref="moveMenu">');
+		expect(actionRow).toContain(
+			'<div class="flex-1 sm:relative" ref="moveMenu">',
+		);
 		expect(actionRow).toContain("flex w-full items-center justify-center");
+	});
+
+	/**
+	 * On a phone the move-to-folder button is mid-row, and a 208px menu hung
+	 * from its end ran past the start of the card, which cuts it off: at 320px
+	 * by 23px, the first letters of every folder with it. There the menu hangs
+	 * from the end of the row, which is as wide as the card's content. From
+	 * `sm` up the row is at the end of the card and the menu hangs from its
+	 * button. Measured in Chromium after: 320 to 1280px, in Japanese and in
+	 * Arabic, nothing cut off and every folder pressable.
+	 */
+	it("hangs the folder menu from the row on a phone, not from its button", () => {
+		const wrapper = /<div class="([^"]*)" ref="moveMenu">/.exec(actionRow);
+		expect(rowClasses.split(/\s+/)).toContain("max-sm:relative");
+		expect(rowClasses.split(/\s+/)).toContain("max-sm:w-full");
+		expect(wrapper?.[1].split(/\s+/)).toContain("sm:relative");
+		expect(wrapper?.[1].split(/\s+/)).not.toContain("relative");
+		expect(actionRow).toMatch(
+			/v-if="isMoveMenuOpen" class="absolute end-0 [^"]*\bw-52\b/,
+		);
 	});
 
 	/**

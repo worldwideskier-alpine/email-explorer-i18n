@@ -1102,7 +1102,7 @@ are still checked, by the `tsc` that runs before the worker tests.
   the frame's own does not help: a `<meta>` CSP in the `srcdoc` and the
   iframe's `csp` attribute were both measured holding nothing back.
   The frame's root also carries `overscroll-behavior: auto !important`, as a
-  rule (`THE_ROOT_PASSES_SCROLLS_ON`) rather than only in the template, since
+  rule (`theRootPassesScrollsOn`) rather than only in the template, since
   the parser merges a message's own `<html style>` onto it: the message card
   scrolls, and on a phone held sideways (568x270) a message that kept its
   scrolls to itself left the card unable to move.

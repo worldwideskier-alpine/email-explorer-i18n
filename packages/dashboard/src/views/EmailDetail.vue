@@ -45,7 +45,7 @@
              Scrolling the overflow instead is not open to us -- the
              move-to-folder menu hangs out of this container, and a scroll
              container would clip it. -->
-        <div class="flex items-center gap-0.5 sm:gap-2 md:max-lg:gap-0.5 flex-nowrap max-sm:w-full sm:ms-auto">
+        <div class="flex items-center gap-0.5 sm:gap-2 md:max-lg:gap-0.5 flex-nowrap max-sm:relative max-sm:w-full sm:ms-auto">
           <button @click="handleReply" class="flex flex-1 items-center justify-center p-0.5 sm:p-2.5 md:max-lg:p-1.5 text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 rounded-xl hover:bg-indigo-50 dark:hover:bg-gray-700/50 transition-all duration-200 group relative cursor-pointer" :title="t('emailDetail.reply')">
             <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-20">{{ t("emailDetail.reply") }}</div>
             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
@@ -84,7 +84,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.783-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
             </svg>
           </button>
-          <div class="relative flex-1" ref="moveMenu">
+          <!-- The menu hangs from its button, but on a phone from the end of
+               the row: the button is mid-row there, and the menu, wider than
+               the row up to it, was cut off by the card at 320px. -->
+          <div class="flex-1 sm:relative" ref="moveMenu">
             <button @click="isMoveMenuOpen = !isMoveMenuOpen" class="flex w-full items-center justify-center p-0.5 sm:p-2.5 md:max-lg:p-1.5 text-gray-500 hover:text-indigo-600 dark:text-gray-400 dark:hover:text-indigo-400 rounded-xl hover:bg-indigo-50 dark:hover:bg-gray-700/50 transition-all duration-200 group relative cursor-pointer" :title="t('emailDetail.moveToFolder')">
               <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-gray-900 dark:bg-gray-700 text-white text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-20">{{ t("emailDetail.moveToFolder") }}</div>
               <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
