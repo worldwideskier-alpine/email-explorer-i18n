@@ -47,11 +47,7 @@
  */
 
 export type Region =
-	| "eastAsia"
-	| "europe"
-	| "westAsia"
-	| "southAsia"
-	| "southeastAsia";
+	"eastAsia" | "europe" | "westAsia" | "southAsia" | "southeastAsia";
 
 export interface LocaleEntry {
 	code: string;
