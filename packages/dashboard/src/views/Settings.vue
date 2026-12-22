@@ -147,7 +147,7 @@
           <p v-else-if="!spamCheckFailing" class="text-gray-500 dark:text-gray-400">{{ t("settings.spamCheckNeverRun") }}</p>
           <!-- What failing open left behind. Said whether or not the check
                works now: it is about mail already in the inbox. -->
-          <p v-if="spamCheckUnjudged" class="text-gray-500 dark:text-gray-400 mt-1">
+          <p v-if="spamCheckUnjudged !== null" class="text-gray-500 dark:text-gray-400 mt-1">
             {{ t("settings.spamCheckLeftUnjudged", { count: spamCheckUnjudged }) }}
           </p>
         </div>
