@@ -89,7 +89,7 @@ describe("the manifest link", () => {
 /**
  * A tab kept open and signed in, when the "open the app" notice comes. The
  * tap went to /login, which sends a signed-in tab away, and the session is
- * asked about once per page, so opening the app changed nothing for a
+ * asked about once a day, so opening the app changed nothing for a
  * subscription not bound to the session: the notice came daily, and after
  * thirty days stopped. A tap, or the tab coming to the front with the notice
  * showing, hands the subscription over again.

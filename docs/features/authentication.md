@@ -70,8 +70,8 @@ exist.
   sign in again.
 - **Root's** session lasts 30 days from signing in on any device: root can
   delete everybody's account.
-- Which one a device is, is decided when it signs in. An Android phone set to
-  show the desktop site when you sign in counts as a computer.
+- Which one a device is, is decided when it signs in. A Windows tablet counts
+  as a computer.
 - Clearing the browser's data signs the device out. So can the browser
   itself, for a site it has not been used on for a while; the app installed
   to the home screen is the way to avoid that where a browser does it.

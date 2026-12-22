@@ -4,19 +4,22 @@
  * (packages/worker/src/session-life.ts).
  *
  * Decided here and not from the User-Agent there: an iPad asks for desktop
- * sites by default, and then says it is a Macintosh. A Macintosh has no touch
- * screen, so one that reports several touches at once is an iPad (or an
- * iPhone showing the desktop site). An Android phone showing the desktop
- * site says nothing that tells it from a Linux laptop, and counts as a
- * computer.
+ * sites by default and then says it is a Macintosh, as a large Android tablet
+ * says it is Linux. What gives them away is `window.orientation`, which the
+ * three engines build for phones and tablets and leave out on a computer
+ * (read in their sources, December 2026: WebKit's ORIENTATION_EVENTS,
+ * Chromium's OrientationEvent, Gecko's MOZ_WIDGET_ANDROID). Not the touches a
+ * device reports, nor `navigator.standalone`: a computer may have a touch
+ * screen, and WebKit has the second on a Macintosh too. Either would keep a
+ * shared computer signed in for a year.
  */
 export type DeviceKind = "phone" | "computer";
 
 export function deviceKind(
-	browser: Pick<Navigator, "userAgent" | "maxTouchPoints"> = navigator,
+	page: { orientation?: unknown; navigator: { userAgent: string } } = window,
 ): DeviceKind {
-	const { userAgent, maxTouchPoints } = browser;
-	if (/Android|iPhone|iPad|iPod|Mobi/.test(userAgent)) return "phone";
-	if (/Macintosh/.test(userAgent) && maxTouchPoints > 1) return "phone";
-	return "computer";
+	if ("orientation" in page) return "phone";
+	return /Android|iPhone|iPad|iPod|Mobi/.test(page.navigator.userAgent)
+		? "phone"
+		: "computer";
 }

@@ -777,11 +777,14 @@ export class GetMe extends OpenAPIRoute {
 		if (kept.movesOn) {
 			// Not over the cookie of somebody else signed in here since, in
 			// another tab: it would sign their pictures in as this person.
-			// One naming a session that is over is nobody's.
+			// One naming a session that is over is nobody's. And its own only
+			// when there is a new life to give it, once a day at most: an
+			// answer that arrives after somebody else has signed in puts this
+			// person's back, so it is not sent for nothing.
 			const cookie = sessionTokenFrom(null, c.req.header("Cookie") ?? null);
 			if (
 				!cookie ||
-				cookie === session.id ||
+				(cookie === session.id && kept.moved) ||
 				!(await authDO.validateSession(cookie))
 			) {
 				c.header("Set-Cookie", sessionCookie(answer));

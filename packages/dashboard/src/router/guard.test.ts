@@ -158,7 +158,7 @@ describe("an app that stays open", () => {
 
 /**
  * A tab kept open past its session's time. The session is asked about once
- * per page, so it is this branch of the guard that meets it -- at the next
+ * a day, so it is this branch of the guard that meets it -- at the next
  * navigation, a tap on the "open the app" notification among them. It used
  * to sign out: ending the session on the server deleted the row the Worker
  * tells a lapsed device through, and the browser let go of its own, which

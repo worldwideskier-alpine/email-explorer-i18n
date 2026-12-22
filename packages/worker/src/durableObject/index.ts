@@ -740,8 +740,8 @@ export class MailboxDO extends DurableObject<Env> {
 	 * Auth operation: the app was opened with this session, on what it says.
 	 *
 	 * Moves a phone's session on to a year from now (session-life.ts), and
-	 * answers when it runs out and whether use moves it; null when it is not
-	 * a live session. `said` is taken only while the session has no kind.
+	 * answers when it runs out, whether use moves it, and whether this did;
+	 * null when it is not a live session. `said` is taken only while the session has no kind.
 	 *
 	 * Asked for by /auth/me and by nothing else, so a session is kept by the
 	 * app being opened and not by, say, a picture in a message. One step with
@@ -751,7 +751,7 @@ export class MailboxDO extends DurableObject<Env> {
 	async keepSession(
 		sessionId: string,
 		said: DeviceKind | null,
-	): Promise<{ expiresAt: number; movesOn: boolean } | null> {
+	): Promise<{ expiresAt: number; movesOn: boolean; moved: boolean } | null> {
 		if (!this.#isAuthDO) throw new Error("Not an auth DO");
 
 		const now = Date.now();
@@ -774,16 +774,18 @@ export class MailboxDO extends DurableObject<Env> {
 		}
 		const held = Number(row.expires_at);
 		if (!outlastsAMonth(kind, this.#isRootsLogin(String(row.user_id)))) {
-			return { expiresAt: held, movesOn: false };
+			return { expiresAt: held, movesOn: false, moved: false };
 		}
 		const kept = now + PHONE_SESSION_MS;
-		if (kept - held < KEEP_EVERY_MS) return { expiresAt: held, movesOn: true };
+		if (kept - held < KEEP_EVERY_MS) {
+			return { expiresAt: held, movesOn: true, moved: false };
+		}
 		this.ctx.storage.sql.exec(
 			"UPDATE sessions SET expires_at = ? WHERE id = ?",
 			kept,
 			sessionId,
 		);
-		return { expiresAt: kept, movesOn: true };
+		return { expiresAt: kept, movesOn: true, moved: true };
 	}
 
 	/**

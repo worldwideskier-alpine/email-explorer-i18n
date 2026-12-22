@@ -446,7 +446,9 @@ are still checked, by the `tsc` that runs before the worker tests.
   cookie is given its new length with the same answer, but not over the
   cookie of somebody else signed in there. Which kind a device is, is the
   dashboard's word (`utils/deviceKind.ts`, `X-Device-Kind`): an iPad says it
-  is a Macintosh, which only the page can see through. The word is taken once
+  is a Macintosh, which only the page can see through, by `window.orientation`,
+  which no engine builds for a computer -- not by its touches, since a
+  computer may have a touch screen. The word is taken once
   -- at sign-in, where saying nothing is a computer, or the first time it is
   said for a session from before
   (`11_session_device_kind`) -- so a token copied off a computer cannot be

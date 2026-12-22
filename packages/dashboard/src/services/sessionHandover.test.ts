@@ -486,6 +486,9 @@ describe("a session that ends by itself", () => {
 	});
 
 	it("says what it is on when it signs in and registers", async () => {
+		vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+			"Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0 Mobile",
+		);
 		const auth = useAuthStore();
 		const waiting = () => {};
 		void auth.login("first@example.com", "password").catch(waiting);
@@ -493,9 +496,41 @@ describe("a session that ends by itself", () => {
 		await settle();
 		for (const path of ["login", "register"]) {
 			const { config } = take(`/api/v1/auth/${path}`);
-			expect(config.headers.get("X-Device-Kind"), path).toBe("computer");
+			expect(config.headers.get("X-Device-Kind"), path).toBe("phone");
 		}
 	});
+
+	/**
+	 * Another request's 401 ends the session while the question is on its
+	 * way. Its answer used to be dropped with the rest of that session's, so
+	 * `loading` stayed on, and the sign-in screen the next navigation went to
+	 * had its button disabled until the page was reloaded.
+	 */
+	it.each([401, 200])(
+		"answers when the session ended while it was asked: %i",
+		async (status) => {
+			const { auth } = await signedInWithAComposer(Date.now() + 60_000);
+			const checking = auth.checkAuth();
+			await settle();
+			sessionEnded();
+			await signIn("second");
+			take("/api/v1/auth/me").settle(status, {
+				email: "first@example.com",
+				role: "root",
+				expiresAt: 1,
+			});
+			expect(await checking).toBe(true);
+			expect(auth.loading).toBe(false);
+			expect(auth.session).toMatchObject({
+				id: "second",
+				email: "second@example.com",
+				role: "admin",
+			});
+
+			sessionEnded();
+			expect(auth.isAuthenticated).toBe(false);
+		},
+	);
 
 	it("asks the server nothing more when it answers 401", async () => {
 		const { auth, ui, unsubscribe } = await signedInWithAComposer(

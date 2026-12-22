@@ -1,5 +1,12 @@
-import { env, runInDurableObject, SELF } from "cloudflare:test";
+import {
+	createExecutionContext,
+	env,
+	runInDurableObject,
+	SELF,
+	waitOnExecutionContext,
+} from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { EmailExplorer } from "../../src";
 import { sessionTokenFrom } from "../../src/routes/auth";
 
 /**
@@ -96,6 +103,23 @@ describe("a sign-in", () => {
 		}
 	});
 
+	it("lasts a year on the phone that registered, where anybody may", async () => {
+		const open = EmailExplorer({ auth: { registerEnabled: true } });
+		const ctx = createExecutionContext();
+		const res = await open.fetch(
+			new Request(`${API}/register`, {
+				method: "POST",
+				headers: { "Content-Type": "application/json", ...kind("phone") },
+				body: JSON.stringify({ email: "new@example.com", password: PASSWORD }),
+			}),
+			{ ...env },
+			ctx,
+		);
+		await waitOnExecutionContext(ctx);
+		expect(res.status).toBe(201);
+		expect(cookieSet(res)?.days).toBeCloseTo(365, 1);
+	});
+
 	it("lasts thirty days for root, on a phone too, opened or not", async () => {
 		const res = await signIn(ROOT, "phone");
 		expect(cookieSet(res)?.days).toBeCloseTo(30, 1);
@@ -169,7 +193,7 @@ describe("opening the app", () => {
 	it("writes at most once a day", async () => {
 		const id = await idOf(await signIn(OWNER, "phone"));
 		await runsOutIn(id, 364.5);
-		await opened(id, "phone");
+		expect(cookieSet(await opened(id, "phone", id))).toBeNull();
 		expect(await daysLeft(id)).toBeCloseTo(364.5, 2);
 		await runsOutIn(id, 363.9);
 		await opened(id, "phone");

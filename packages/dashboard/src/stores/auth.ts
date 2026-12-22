@@ -450,6 +450,10 @@ export const useAuthStore = defineStore("auth", () => {
 		loading.value = true;
 		try {
 			const response = await api.getCurrentUser(asking);
+			// Ended while it was asked, by another request's 401 or a
+			// sign-out, and perhaps somebody else is signed in here since:
+			// the answer is about nobody on this screen.
+			if (session.value?.id !== asking) return isAuthenticated.value;
 			// Update session with fresh data.
 			//
 			// The role has to be refreshed here as well as at sign-in. It is
@@ -480,6 +484,7 @@ export const useAuthStore = defineStore("auth", () => {
 			// And only a 401. This route answers 200 or 401; a 403 here comes
 			// from the Access check in front of it, which says nothing about
 			// this session.
+			if (session.value?.id !== asking) return isAuthenticated.value;
 			if (err?.response?.status === 401) {
 				sessionEndedByItself();
 				return false;

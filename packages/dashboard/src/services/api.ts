@@ -22,11 +22,12 @@ declare module "axios" {
 		 */
 		asSession?: string;
 		/**
-		 * An answer that writes into nothing of a session's -- a sign-out's,
-		 * which says only whether the server heard it -- and so settles
+		 * An answer whose caller writes into nothing of a session that is no
+		 * longer its own -- a sign-out's, which says only whether the server
+		 * heard it, and checkAuth's, which looks first -- and so settles
 		 * whatever has ended since it was sent (see sentUnderAnEndedSession).
 		 * Left unsettled, a 401 met elsewhere while it was on its way held
-		 * the sign-out for ever.
+		 * the sign-out for ever, and left the sign-in button disabled.
 		 */
 		settlesAfterTheSessionEnds?: boolean;
 	}
@@ -178,6 +179,7 @@ export default {
 	getCurrentUser: (session?: string) =>
 		apiClient.get("/api/v1/auth/me", {
 			headers: onThisDevice(),
+			settlesAfterTheSessionEnds: true,
 			...(session === undefined ? {} : { asSession: session }),
 		}),
 	// The locale travels with the request because the recovery mail is written
