@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick, reactive, ref } from "vue";
+import EmailIframe from "@/components/EmailIframe.vue";
 import { messageHeight, useMessageHeight } from "./useMessageHeight";
 
 /**
@@ -131,21 +132,73 @@ describe("the height a message needs", () => {
 		});
 		expect(messageHeight(frameHolding(wide).frame)).toBe(915);
 	});
+
+	it("ends the transitions its own resizing starts, before it reads", () => {
+		let laidOut = false;
+		const running = ["transition", "animation"].map((kind) => {
+			const each = {
+				finished: false,
+				finish: () => {
+					each.finished = laidOut;
+				},
+			};
+			return kind === "transition"
+				? Object.assign(each, { transitionProperty: "min-height" })
+				: each;
+		});
+		const doc = messageOf({
+			// The old height, until the transition is over.
+			scrollHeight: () => (running[0].finished ? 198 : 3000),
+			clientHeight: () => {
+				laidOut = true;
+				return 150;
+			},
+		});
+		doc.getAnimations = () => running as never;
+		expect(messageHeight(frameHolding(doc).frame)).toBe(198);
+		// The sender's own animations are none of ours.
+		expect(running[1].finished).toBe(false);
+	});
+
+	it("leaves out the lines a scrollbar beside it wrapped", () => {
+		let frame: HTMLIFrameElement;
+		const small = () => frame.style.height === "150px";
+		const doc = messageOf({ scrollHeight: () => 1100 });
+		give(doc.documentElement, "clientWidth", () => (small() ? 585 : 600));
+		give(doc.documentElement, "offsetHeight", () => (small() ? 1100 : 1000));
+		frame = frameHolding(doc).frame;
+		give(frame, "offsetWidth", () => 600);
+		expect(messageHeight(frame)).toBe(1000);
+	});
+
+	it("puts the frame back when a message cannot be measured", () => {
+		const { holder, frame } = frameHolding(
+			messageOf({
+				scrollHeight: () => {
+					throw new Error("a message in the way");
+				},
+			}),
+		);
+		frame.style.height = "700px";
+		expect(() => messageHeight(frame)).toThrow("in the way");
+		expect(frame.style.height).toBe("700px");
+		expect(frame.style.minHeight).toBe("");
+		expect(holder.style.minHeight).toBe("");
+	});
 });
 
 describe("the frame of a message", () => {
 	async function show(first: Document, grows = true) {
 		const state = reactive({ grows, message: "one" });
 		let doc = first;
-		let loaded = () => {};
 		const app = createApp({
 			setup() {
 				const frame = ref<HTMLIFrameElement | null>(null);
-				loaded = useMessageHeight(
+				useMessageHeight(
 					frame,
 					() => state.grows,
 					() => state.message,
-				).loaded;
+				);
 				return () =>
 					h("section", { style: "overflow-y: auto" }, [
 						h("div", [
@@ -167,7 +220,6 @@ describe("the frame of a message", () => {
 			state,
 			frame,
 			card,
-			loaded: () => loaded(),
 			becomes: (next: Document) => {
 				doc = next;
 			},
@@ -176,7 +228,7 @@ describe("the frame of a message", () => {
 
 	it("is as tall as its message before the pictures are in", async () => {
 		const blank = document.implementation.createHTMLDocument("");
-		const { frame, becomes, loaded } = await show(blank);
+		const { frame, becomes } = await show(blank);
 		paint();
 		expect(frame.style.height).toBe("");
 		let height = 900;
@@ -190,18 +242,18 @@ describe("the frame of a message", () => {
 		height = 1500;
 		frame.contentDocument?.querySelector("p")?.dispatchEvent(new Event("load"));
 		expect(frame.style.height).toBe("1500px");
-		height = 1600;
-		loaded();
-		expect(frame.style.height).toBe("1600px");
+		// Past what a browser lays out, nothing after it could be reached.
+		height = 40_000_000;
+		for (const told of resized) told();
+		expect(frame.style.height).toBe("1000000px");
 	});
 
 	it("fills the room it has where the message does not scroll whole", async () => {
-		const { frame, state, loaded } = await show(
+		const { frame, state } = await show(
 			messageOf({ scrollHeight: () => 900 }),
 			false,
 		);
 		paint();
-		loaded();
 		expect(frame.style.height).toBe("");
 		state.grows = true;
 		await nextTick();
@@ -224,15 +276,46 @@ describe("the frame of a message", () => {
 		paint();
 		expect(frame.style.height).toBe("300px");
 		expect(resized).toHaveLength(1);
+
+		// Turned to a size that scrolls whole, the message is written again: the
+		// one still in the frame is not the one to measure.
+		state.grows = false;
+		await nextTick();
+		state.grows = true;
+		state.message = "three";
+		await nextTick();
+		paint();
+		expect(frame.style.height).toBe("");
+		becomes(messageOf({ scrollHeight: () => 400 }));
+		paint();
+		expect(frame.style.height).toBe("400px");
+	});
+
+	it("is let go of when the screen is left", async () => {
+		const { card, state } = await show(messageOf({ scrollHeight: () => 900 }));
+		const gone = vi.spyOn(card, "removeEventListener");
+		state.message = "two";
+		await nextTick();
+		expect(resized).toHaveLength(1);
+		const looking = frames.length;
+		expect(looking).toBeGreaterThan(0);
+		unmount();
+		unmount = () => {};
+		expect(resized).toEqual([]);
+		expect(gone).toHaveBeenCalledWith("scroll", expect.any(Function));
+		paint();
+		expect(frames).toEqual([]);
 	});
 
 	it("keeps the line being read where it is when a picture arrives above", async () => {
 		const doc = messageOf({ scrollHeight: () => 3000 });
+		let within = 0;
+		give(doc, "scrollingElement", () => ({ scrollTop: within }));
 		const line = doc.querySelectorAll("p")[1] as HTMLElement;
 		let down = 600;
 		line.getBoundingClientRect = () => ({ top: down }) as DOMRect;
 		doc.elementFromPoint = () => line;
-		const { frame, card } = await show(doc);
+		const { frame, card, becomes } = await show(doc);
 		let scrolled = 0;
 		Object.defineProperty(card, "scrollTop", {
 			configurable: true,
@@ -261,5 +344,69 @@ describe("the frame of a message", () => {
 		down = 1200;
 		card.dispatchEvent(new Event("scroll"));
 		expect(scrolled).toBe(1300);
+
+		// What is left to scroll inside the frame moves the line, not its place.
+		within = 40;
+		down = 1160;
+		for (const told of resized) told();
+		expect(scrolled).toBe(1300);
+
+		// With the next message in the frame, the last one's lines measure 0.
+		becomes(messageOf({ scrollHeight: () => 3000 }));
+		down = 0;
+		card.dispatchEvent(new Event("scroll"));
+		expect(scrolled).toBe(1300);
+	});
+
+	it("goes by the line at the top, not by the block it is in", async () => {
+		const doc = messageOf({ scrollHeight: () => 3000 });
+		const [block, text] = [doc.body, doc.querySelector("p")?.firstChild];
+		let down = 600;
+		const caret = {
+			startContainer: text,
+			getClientRects: () => [1],
+			getBoundingClientRect: () => ({ top: down }),
+		};
+		Object.assign(doc, {
+			caretRangeFromPoint: () => caret,
+			elementFromPoint: () => block,
+		});
+		const { frame, card } = await show(doc);
+		card.scrollTop = 800;
+		card.getBoundingClientRect = () => ({ top: 100 }) as DOMRect;
+		frame.getBoundingClientRect = () => ({ top: -500, width: 400 }) as DOMRect;
+		card.dispatchEvent(new Event("scroll"));
+		down = 1086;
+		for (const told of resized) told();
+		expect(card.scrollTop).toBe(1286);
+	});
+});
+
+describe("the frame on the screen", () => {
+	it("takes its message's height when it is told to, and only then", async () => {
+		const state = reactive({ grows: true });
+		const app = createApp({
+			render: () =>
+				h(EmailIframe, { body: "<p>words</p>", grows: state.grows }),
+		});
+		app.mount(host);
+		unmount = () => app.unmount();
+		const frame = host.querySelector("iframe") as HTMLIFrameElement;
+		let doc = messageOf({ scrollHeight: () => 900 });
+		give(frame, "contentDocument", () => doc);
+		paint();
+		expect(frame.style.height).toBe("900px");
+		// A short message still fills the card.
+		expect([...frame.classList]).toContain("min-h-full");
+		// Under a root with no height of its own, `height: 100%` fits.
+		expect(frame.srcdoc).toContain("height: auto !important");
+
+		state.grows = false;
+		await nextTick();
+		doc = messageOf({ scrollHeight: () => 900 });
+		paint();
+		expect(frame.style.height).toBe("");
+		expect([...frame.classList]).not.toContain("min-h-full");
+		expect(frame.srcdoc).not.toContain("height: auto");
 	});
 });

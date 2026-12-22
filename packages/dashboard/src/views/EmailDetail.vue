@@ -6,7 +6,9 @@
        where nobody could scroll to them -- every download button at 320x568,
        even with one file, and 8-12 of 20 on short desktop windows -- and at
        568x320 the message itself showed 0px. Anywhere they fit, the frame
-       takes up the difference and this never scrolls. Sideways it still hides
+       takes up the difference and this does not scroll -- on a computer, that
+       is: on a phone the frame is as tall as its message (scrollsWhole), and
+       this scrolls whenever that is more than there is room for. Sideways it still hides
        what overflows: the row of actions is cut off by the card rather than
        scrolled (emailActionRow.test.ts). color-scheme in dark mode, so that a
        scrollbar that takes room (Windows) is drawn dark too. See
@@ -172,7 +174,7 @@
         :grows="scrollsWhole"
       />
     </div>
-    <div v-if="visibleAttachments.length > 0" ref="attachmentsBox" class="p-6 sm:p-8 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-900/30">
+    <div v-if="visibleAttachments.length > 0" ref="attachmentsBox" tabindex="-1" class="p-6 sm:p-8 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-900/30">
       <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5 flex items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
@@ -274,8 +276,11 @@ const onScreenChange = (now: MediaQueryListEvent) => {
 phoneSized?.addEventListener?.("change", onScreenChange);
 
 const attachmentsBox = ref<HTMLElement | null>(null);
-const showAttachments = () =>
+// Focus goes too, or a keyboard would still have the message to get through.
+const showAttachments = () => {
 	attachmentsBox.value?.scrollIntoView({ block: "start" });
+	attachmentsBox.value?.focus({ preventScroll: true });
+};
 
 const handleClickOutside = (event: MouseEvent) => {
 	if (moveMenu.value && !moveMenu.value.contains(event.target as Node)) {

@@ -1218,15 +1218,20 @@ are still checked, by the `tsc` that runs before the worker tests.
   message (`useMessageHeight.ts`) and the card does the scrolling, subject and
   actions with it; the attachments are then at the end, so their number is
   beside the date and goes to them. A computer is as it was: the actions and
-  the attachments stay in sight. Only sizes are read from the frame, never
-  changed in it. Four things a rewrite could undo. The message is measured at
+  the attachments stay in sight. In the frame sizes are read,
+  and the transitions that measuring starts are ended; nothing is written
+  (`emailIframeSafety.test.ts`). Five things a rewrite could undo. The message is measured at
   one fixed height (`MEASURED_AT`), because one sized by `100vh` came out
   taller each time it was measured at the height it was last given, without
-  end. The card is held as tall as it was meanwhile, or the browser pulls its
-  scroll position back. The message is looked for each frame rather than at
-  the frame's `load`, which waits for every picture. And a picture that
+  end; under `transition: all` it did so even then, hence `settle`. The card is held as tall as it was meanwhile, or the browser pulls its
+  scroll position back. The message is looked for at each repaint rather than
+  at the frame's `load`, which waits for every picture. And a picture that
   arrives above the line being read is made up for by hand (`keepPlace`):
-  scroll anchoring does not reach from a page into a frame. Measured in
+  scroll anchoring does not reach from a page into a frame. The root is given
+  no height of its own (`asTallAsMessage`, `messageFrame.ts`), or `height:
+  100%` with padding left a strip that never fitted, and the first swipe went
+  to that instead of the card. Known: `100vh` with anything beside it still
+  leaves such a strip, so one swipe there is spent on it. Measured in
   Chromium with real touches, not in Safari. `useMessageHeight.test.ts`,
   `detailScrollsWhole.test.ts`.
 - **The compose dialog's middle scrolls; the message keeps its room.** Its

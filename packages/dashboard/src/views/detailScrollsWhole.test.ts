@@ -166,6 +166,7 @@ describe("an open message", () => {
 		};
 		button?.click();
 		expect(shown).toHaveLength(1);
+		expect(document.activeElement).toBe(shown[0]);
 		expect(shown[0].querySelectorAll('button[title="Download"]')).toHaveLength(
 			2,
 		);

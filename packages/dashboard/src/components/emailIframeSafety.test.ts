@@ -32,7 +32,14 @@ const views = import.meta.glob("../views/*.vue", {
 	eager: true,
 }) as Record<string, string>;
 
+const composables = import.meta.glob("../composables/*.ts", {
+	query: "?raw",
+	import: "default",
+	eager: true,
+}) as Record<string, string>;
+
 const iframe = read(components, "EmailIframe.vue");
+const sizing = read(composables, "useMessageHeight.ts");
 const detail = read(views, "EmailDetail.vue");
 
 /**
@@ -71,10 +78,28 @@ describe("the frame that shows a message body", () => {
 		);
 
 		// And there is no afterwards to do it in: the component has no load
-		// handler and no ref to reach the frame's document with.
+		// handler, and does not reach into the frame's document. What it hands
+		// the frame to (useMessageHeight.ts) reads sizes there and writes
+		// nothing: every assignment in it is to a style or to a scroll position
+		// of this page.
 		expect(iframe).not.toContain("onLoad");
 		expect(iframe).not.toContain("contentDocument");
 		expect(iframe).not.toMatch(/@load/);
+		expect(sizing).not.toMatch(
+			/innerHTML|outerHTML|insertAdjacent|\bwrite\(|setAttribute|removeAttribute|append|createElement|srcdoc =|\.(src|href) =/,
+		);
+		const written = [...sizing.matchAll(/([\w.]+) \+?= /g)]
+			.map(([, name]) => name)
+			.filter((name) => name.includes("."));
+		expect([...new Set(written)].sort()).toEqual([
+			"el.style.height",
+			"frame.style.height",
+			"frame.style.minHeight",
+			"frame.value.style.height",
+			"holder.style.minHeight",
+			"reading.at",
+			"scroller.scrollTop",
+		]);
 	});
 
 	/**

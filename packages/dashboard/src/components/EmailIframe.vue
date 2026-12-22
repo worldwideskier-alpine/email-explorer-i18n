@@ -3,7 +3,6 @@
     ref="frame"
     class="w-full h-full border-0"
     :class="{ 'min-h-full': grows }"
-    @load="loaded"
     sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
     :srcdoc="srcdoc"
   ></iframe>
@@ -58,11 +57,12 @@ const srcdoc = computed(() =>
 	prepareFrame(props.body, {
 		disableLinks: props.disableLinks,
 		blockRemoteContent: props.blockRemoteContent,
+		asTallAsMessage: props.grows,
 	}),
 );
 
 const frame = ref<HTMLIFrameElement | null>(null);
-const { loaded } = useMessageHeight(
+useMessageHeight(
 	frame,
 	() => props.grows,
 	() => srcdoc.value,
