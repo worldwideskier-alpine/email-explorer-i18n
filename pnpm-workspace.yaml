@@ -37,27 +37,22 @@ allowBuilds:
 # a young release through.
 minimumReleaseAge: 10080
 
-# Nor a release published with weaker evidence of where it came from than
-# any release of the same package before it: a reviewer's approval (staged
-# publish) above a trusted publisher, above provenance alone, above none.
-# A stolen npm token can publish, but not through the package's own CI, so
-# a hijacked release shows up as a step down. "Before" is by publish date,
+# Nor a release published with weaker evidence of where it came from than any
+# release of the same package before it: a reviewer's approval (staged
+# publish) above a trusted publisher, above provenance alone, above none. A
+# stolen npm token can publish, but not through the package's own CI, so a
+# hijacked release shows up as a step down. "Before" is by publish date,
 # across lines (a 6.x after a 7.x is compared with the 7.x), and a release
 # refused is not swapped for an older one when resolving. pnpm checks the
 # lockfile's entries as it does for the age (measured: 604 entries in about
-# 9 s on an empty cache, against 3 s for the age alone). The four below
-# were refused when this was turned on; each was compared with the release
-# it was ranked against, by its tarball, before it was let through, and
-# only that exact release is. More go in only with the owner's approval
-# (CLAUDE.md), and a line whose release has left the lockfile comes out
-# (releaseAge.test.ts holds both shapes).
+# 9 s on an empty cache, against 3 s for the age alone). Four were refused when
+# this was turned on, and those below are the ones still locked; each was
+# compared with the release it was ranked against, by its tarball, before it
+# was let through, and only that exact release is. More go in only with the
+# owner's approval (CLAUDE.md), and a line whose release has left the
+# lockfile comes out (releaseAge.test.ts holds both shapes).
 trustPolicy: no-downgrade
 trustPolicyExclude:
-  # Published by a token after 103 releases from GitHub Actions; its
-  # tarball is 0.22.0's with a warning about the package's new name added
-  # (compared 2026-12-15). Goes when the pool is replaced by
-  # @cloudflare/vitest-plugin, whose releases have a trusted publisher.
-  - '@cloudflare/vitest-pool-workers@0.23.0'
   # Same maintainer as 4.0.1, which had provenance; the changes are an
   # event's argument order and FreeBSD support (compared 2026-12-15).
   # sass 1.81 asks for chokidar 4.
@@ -67,40 +62,29 @@ trustPolicyExclude:
   - undici-types@6.21.0
 
 overrides:
-  # @cloudflare/vitest-pool-workers 0.22.0 -- deprecated since, renamed
-  # @cloudflare/vitest-plugin, and 0.23.0 pins the same -- pins a
-  # miniflare that pins sharp 0.35.2 (the libheif advisory
-  # GHSA-rgj7-g3m4-5g8c), and the miniflare wrangler brings in pins 0.35.4,
-  # which carries the librsvg advisory GHSA-wq5f-xc86-pv6w (high). Both are
-  # fixed in 0.35.5, a patch release. sharp is miniflare's, for the local
-  # runtime and the tests: none of it is in the Worker's bundle. Drop this
-  # once both routes to miniflare take 0.35.5 or later.
+  # The miniflare wrangler brings in pins sharp 0.35.4, which carries the
+  # librsvg advisory GHSA-wq5f-xc86-pv6w (high), fixed in 0.35.5, a patch
+  # release. sharp is miniflare's, for the local runtime: none of it is in
+  # the Worker's bundle. The one @cloudflare/vitest-plugin brings pins
+  # 0.35.5 itself. Drop this once wrangler's miniflare takes 0.35.5 or later.
   "sharp@<0.35.5": "0.35.5"
-  # undici 7.29.0, which every miniflare here pins -- the one wrangler brings
-  # and the older one vitest-pool-workers does -- carried ten advisories
-  # fixed in 7.29.1 (GHSA-rx4f-c7p8-82vq and the rest; `pnpm audit`), and
-  # 7.29.1 then GHSA-xjj6-f33q-929c (high) and two moderates, fixed in
-  # 7.30.1. It is the Node side of the local runtime and the deploy tooling:
-  # none of it is in the Worker's bundle. The pool also carries a copy of
-  # its own inside its dist, which no override reaches; that one goes when
-  # the pool is replaced by @cloudflare/vitest-plugin. Drop this once both
-  # routes to miniflare take 7.30.1 or later. The undici 8 that jsdom takes
-  # needs nothing here: its range admits the fixed 8.12.2.
+  # undici 7.29.0, which the miniflare wrangler brings pins, carried ten
+  # advisories fixed in 7.29.1 (GHSA-rx4f-c7p8-82vq and the rest; `pnpm
+  # audit`), and 7.29.1 then GHSA-xjj6-f33q-929c (high) and two moderates,
+  # fixed in 7.30.1. It is the Node side of the local runtime and the deploy
+  # tooling: none of it is in the Worker's bundle. Drop this once wrangler's
+  # miniflare takes 7.30.1 or later. The undici 8 that jsdom and the vitest
+  # plugin's miniflare take needs nothing here: both are past the fixed
+  # 8.12.2.
   "undici@>=7.0.0 <7.30.1": "7.30.1"
-  # The pool pins zod 4.4.3 exactly (0.22.0 and 0.23.0 alike), which
-  # GHSA-mrhx-c7xc-m3w5 (high) names, fixed in 4.6.6. It validates the
-  # pool's own options in Node, in the tests only: the Worker's zod is its
-  # own dependency, already past the fix. Drop this when the pool goes.
-  "@cloudflare/vitest-pool-workers>zod": "4.6.7"
-  # Every miniflare here pins ws 8.21.0 exactly, which GHSA-37g9-w4hg-h9qr
-  # (high) names, fixed in 8.23.0. It is the local runtime's and the tests'
-  # WebSocket, in Node: none of it is in the Worker's bundle. Dependabot
-  # dismissed its alert by itself; the advisory check in CI, which reads the
-  # lockfile, did not. Copies of ws 8.21 bundled inside wrangler's, the
-  # pool's, miniflare's, vite's and vitest's own dist are beyond any
-  # override, as undici's in the pool is; they go with wrangler 4.171.0 and
-  # vite 8.4.0 or later, and the pool's when it is replaced. Drop this once
-  # every miniflare here takes 8.23.0 or later.
+  # The miniflare wrangler brings pins ws 8.21.0 exactly, which
+  # GHSA-37g9-w4hg-h9qr (high) names, fixed in 8.23.0. It is the local
+  # runtime's WebSocket, in Node: none of it is in the Worker's bundle.
+  # Dependabot dismissed its alert by itself; the advisory check in CI, which
+  # reads the lockfile, did not. Copies of ws 8.21 bundled inside the dist of
+  # wrangler, its miniflare, vite and vitest are beyond any override; they go
+  # with wrangler 4.171.0 and vite 8.4.0 or later. Drop this once wrangler's
+  # miniflare takes 8.23.0 or later.
   "ws@>=8.0.0 <8.23.0": "8.23.1"
 
 # ISO-2022-JP read as mail clients read it, not as the Encoding Standard does:

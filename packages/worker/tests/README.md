@@ -1,6 +1,6 @@
 # Worker tests
 
-Vitest on `@cloudflare/vitest-pool-workers`, so the tests run inside workerd
+Vitest on `@cloudflare/vitest-plugin`, so the tests run inside workerd
 with the Durable Objects and the R2 bucket of `dev/wrangler.jsonc` -- the same
 configuration the deployment uses, not a copy of it.
 

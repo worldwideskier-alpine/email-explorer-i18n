@@ -28,7 +28,7 @@ import {
  * A Durable Object is a single instance in one place, so calling from there
  * makes the path the same for every message. That is a property of where code
  * runs in production, and **a test cannot observe it**: under
- * @cloudflare/vitest-pool-workers the Durable Object runs in this same
+ * @cloudflare/vitest-plugin the Durable Object runs in this same
  * isolate, so there is no second location for it to be in. What the tests
  * below can hold is the arrangement that produces it -- that the object does
  * the check, and that the handler asks it rather than doing the call itself.

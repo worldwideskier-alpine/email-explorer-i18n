@@ -500,7 +500,7 @@ Email Explorer is built with modern web technologies:
 
 Two suites, both run by CI before a deploy:
 
-- **Worker** — Vitest on `@cloudflare/vitest-pool-workers`, so tests run in
+- **Worker** — Vitest on `@cloudflare/vitest-plugin`, so tests run in
   the same runtime as production, against real Durable Object and R2 bindings.
 - **Dashboard** — Vitest on jsdom, for logic that needs a DOM but no server
   (e.g. the HTML-to-plain-text conversion behind the composer's plain-text
