@@ -144,7 +144,10 @@
           <p v-if="spamCheckSuccessViaText" class="text-gray-500 dark:text-gray-400 break-words">
             {{ t("settings.spamCheckDetail", { detail: spamCheckSuccessViaText }) }}
           </p>
-          <p v-else-if="!spamCheckFailing" class="text-gray-500 dark:text-gray-400">{{ t("settings.spamCheckNeverRun") }}</p>
+          <!-- Asked of the check, not of the marker above: a check that worked
+               with nobody's name recorded was said never to have run, right
+               under the date it last worked. -->
+          <p v-if="!spamCheckFailing && !spamCheck?.lastSuccessAt" class="text-gray-500 dark:text-gray-400">{{ t("settings.spamCheckNeverRun") }}</p>
           <!-- What failing open left behind. Said whether or not the check
                works now: it is about mail already in the inbox. -->
           <p v-if="spamCheckUnjudged !== null" class="text-gray-500 dark:text-gray-400 mt-1">

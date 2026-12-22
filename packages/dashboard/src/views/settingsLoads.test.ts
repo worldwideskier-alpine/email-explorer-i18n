@@ -295,6 +295,23 @@ describe("mail the spam check never judged", () => {
 		},
 	});
 
+	it("does not say the check never ran under the date it last worked", async () => {
+		const never = "The second-stage check has not run yet.";
+		getMailbox.mockImplementation(async () => ({
+			data: withCheck({ lastSuccessVia: null }),
+		}));
+		await mountSettings();
+		expect(host.textContent).toContain("It last worked on");
+		expect(host.textContent).not.toContain(never);
+
+		unmount();
+		getMailbox.mockImplementation(async () => ({
+			data: withCheck({ lastSuccessAt: null, lastFailureAt: null }),
+		}));
+		await mountSettings();
+		expect(host.textContent).toContain(never);
+	});
+
 	it("is counted on the screen, though the check works again", async () => {
 		getMailbox.mockImplementation(async () => ({
 			data: withCheck({ leftUnjudged: 3 }),
