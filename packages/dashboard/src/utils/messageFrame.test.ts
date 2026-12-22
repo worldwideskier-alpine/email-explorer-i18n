@@ -332,6 +332,23 @@ describe("the frame within the page", () => {
 	});
 });
 
+describe("a frame as tall as its message", () => {
+	it("gives the root no height of its own, whatever the message's style says", () => {
+		for (const message of [
+			"<style>html,body{height:100%}</style><p>x</p>",
+			'<html style="height: 100% !important"><body><p>x</p></body></html>',
+		]) {
+			const html = prepareFrame(message, { asTallAsMessage: true });
+			const [root] = /<html[^>]*>/.exec(html) ?? [];
+			expect(root).toBe(
+				'<html style="overscroll-behavior: auto !important; height: auto !important; min-height: 0 !important">',
+			);
+			// Not the fallback: the message is still there.
+			expect(html).toContain("<p>x</p>");
+		}
+	});
+});
+
 describe("what would otherwise escape both readings", () => {
 	/**
 	 * Measured in Chromium: the frame's parser attaches `<template

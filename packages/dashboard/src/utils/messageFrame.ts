@@ -39,11 +39,14 @@ import { REMOTE_CONTENT_RULES } from "./remoteContent";
  * it DOMParser parsed in quirks mode (measured, `BackCompat`), which builds a
  * different tree around a `<table>` inside a `<p>`.
  *
- * The root's style is ROOT_STYLE, held by a rule (THE_ROOT_PASSES_SCROLLS_ON).
+ * The root's style is rootStyle(), held by a rule (theRootPassesScrollsOn).
  */
-export function frameDocument(body: string): string {
+export function frameDocument(
+	body: string,
+	options: FrameOptions = {},
+): string {
 	return `<!doctype html>
-    <html style="${ROOT_STYLE}">
+    <html style="${rootStyle(options)}">
       <head>
         <meta charset="utf-8">
         <style>
@@ -134,13 +137,27 @@ const ANIMATED_ATTRIBUTES_REFUSED = new Set(["href", "xlink:href", "target"]);
  */
 const ROOT_STYLE = "overscroll-behavior: auto !important";
 
-const THE_ROOT_PASSES_SCROLLS_ON: readonly FrameRule[] = [
+/**
+ * Where the frame is as tall as its message, the message must not be as tall
+ * as its frame: `html, body { height: 100% }` and this template's own padding
+ * left 32px that never fitted, and a finger's first swipe went to scrolling
+ * those instead of the card -- again at every change of direction. With no
+ * height of its own on the root a percentage under it is the content's height.
+ */
+const rootStyle = (options: FrameOptions): string =>
+	options.asTallAsMessage
+		? `${ROOT_STYLE}; height: auto !important; min-height: 0 !important`
+		: ROOT_STYLE;
+
+const theRootPassesScrollsOn = (
+	options: FrameOptions,
+): readonly FrameRule[] => [
 	{
 		find: (doc) =>
-			doc.documentElement.getAttribute("style") === ROOT_STYLE
+			doc.documentElement.getAttribute("style") === rootStyle(options)
 				? []
 				: [doc.documentElement],
-		fix: (element) => element.setAttribute("style", ROOT_STYLE),
+		fix: (element) => element.setAttribute("style", rootStyle(options)),
 	},
 ];
 
@@ -243,6 +260,8 @@ export interface FrameOptions {
 	disableLinks?: boolean;
 	/** The spam folder again: nothing may be fetched at all. */
 	blockRemoteContent?: boolean;
+	/** A phone: the frame is given its message's height (useMessageHeight.ts). */
+	asTallAsMessage?: boolean;
 }
 
 /**
@@ -256,7 +275,7 @@ function rulesFor(options: FrameOptions): {
 	return {
 		before: [
 			...WHAT_BOTH_READINGS_CANNOT_SEE_ALIKE,
-			...THE_ROOT_PASSES_SCROLLS_ON,
+			...theRootPassesScrollsOn(options),
 			...REFERRER_SAYS_OTHERWISE,
 			...REQUESTS_NOBODY_ASKED_FOR,
 			...(options.blockRemoteContent ? REMOTE_CONTENT_RULES : []),
@@ -339,7 +358,7 @@ function wordsOf(doc: Document): string {
 export function prepareFrame(body: string, options: FrameOptions = {}): string {
 	const { before, links } = rulesFor(options);
 	const every = [...before, ...links];
-	let html = frameDocument(body);
+	let html = frameDocument(body, options);
 	for (let round = 0; round < ROUNDS; round++) {
 		const doc = parse(html);
 		if (round > 0 && rulesHold(doc, every)) return html;

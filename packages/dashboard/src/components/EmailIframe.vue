@@ -1,13 +1,16 @@
 <template>
   <iframe
+    ref="frame"
     class="w-full h-full border-0"
+    :class="{ 'min-h-full': grows }"
     sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
     :srcdoc="srcdoc"
   ></iframe>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import { useMessageHeight } from "@/composables/useMessageHeight";
 import { prepareFrame } from "@/utils/messageFrame";
 
 const props = defineProps<{
@@ -23,6 +26,10 @@ const props = defineProps<{
 	// looking at a message to decide whether it is spam should not be what
 	// confirms the address is live.
 	blockRemoteContent?: boolean;
+	// When true, the frame is as tall as its message, and whatever holds it
+	// does the scrolling (useMessageHeight.ts). When false it fills the room it
+	// is given and scrolls inside.
+	grows?: boolean;
 }>();
 
 /**
@@ -50,7 +57,15 @@ const srcdoc = computed(() =>
 	prepareFrame(props.body, {
 		disableLinks: props.disableLinks,
 		blockRemoteContent: props.blockRemoteContent,
+		asTallAsMessage: props.grows,
 	}),
+);
+
+const frame = ref<HTMLIFrameElement | null>(null);
+useMessageHeight(
+	frame,
+	() => props.grows,
+	() => srcdoc.value,
 );
 
 /**
