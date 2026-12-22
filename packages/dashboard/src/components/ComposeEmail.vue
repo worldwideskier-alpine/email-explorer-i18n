@@ -86,14 +86,22 @@
           </div>
           <div class="mb-5 flex-shrink-0">
             <label for="subject" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">{{ t("compose.subject") }}</label>
-            <input
-              type="text"
+            <!-- A box that grows with what is in it, so a long subject is read
+                 whole here too: a one-line field showed as much of a reply's
+                 as fitted, twenty characters on a phone. Still one line to
+                 what is written: Enter sends, as it did in the field, and a
+                 line break pasted in becomes a space (keepSubjectOnOneLine). A browser
+                 without `field-sizing` shows one line and scrolls it. -->
+            <textarea
               id="subject"
               v-model="subject"
-              class="block w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
+              rows="1"
+              @keydown.enter="submitFromSubject"
+              @input="keepSubjectOnOneLine"
+              class="block field-sizing-content resize-none max-h-40 w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
               :placeholder="t('compose.subjectPlaceholder')"
               required
-            />
+            ></textarea>
           </div>
           <!-- No min-h-0 here, and none may be added: told it may shrink, this
                wrapper shrank below the box's 300px when the fields and the
@@ -286,6 +294,21 @@ const bcc = ref("");
 // draft has put something in them.
 const showCcBcc = ref(false);
 const subject = ref("");
+
+/** Enter in the subject sends, as it does in any one-line field of a form. */
+function submitFromSubject(event: KeyboardEvent) {
+	// Enter also accepts what an input method is composing.
+	if (event.isComposing) return;
+	event.preventDefault();
+	(event.target as HTMLTextAreaElement).form?.requestSubmit();
+}
+
+/** A pasted line break would end the Subject header; a field dropped it. */
+function keepSubjectOnOneLine() {
+	if (/[\r\n]/.test(subject.value)) {
+		subject.value = subject.value.replace(/\s*[\r\n]+\s*/g, " ");
+	}
+}
 const body = ref("");
 const plainBody = ref("");
 const isPlainText = ref(false);

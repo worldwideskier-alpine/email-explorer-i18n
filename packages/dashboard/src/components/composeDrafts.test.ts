@@ -125,7 +125,9 @@ describe("a draft written as plain text", () => {
 		) as HTMLInputElement;
 		plain.click();
 		await settle();
-		const box = host.querySelector("textarea") as HTMLTextAreaElement;
+		const box = host.querySelector(
+			"textarea:not(#subject)",
+		) as HTMLTextAreaElement;
 		box.value = "line one\nline two";
 		box.dispatchEvent(new Event("input"));
 		await nextTick();
@@ -139,6 +141,45 @@ describe("a draft written as plain text", () => {
 			/line one[\s\S]*line two/,
 		);
 		expect(sent.html).toMatch(/line one(<br>|<\/p>)/);
+	});
+});
+
+/**
+ * The subject is a box that grows, so a long one is read whole; what is typed
+ * into it is still one line, as in the field it was.
+ */
+describe("the subject", () => {
+	const box = () => host.querySelector("#subject") as HTMLTextAreaElement;
+
+	it("keeps no line break pasted into it", async () => {
+		await openComposer({ mode: "new", originalEmail: null });
+		box().value = "one\r\n  two\nthree";
+		box().dispatchEvent(new Event("input"));
+		await nextTick();
+		expect(box().value).toBe("one two three");
+		await press("compose.saveDraft");
+		expect((saveDraft.mock.calls[0] as unknown[])[1]).toMatchObject({
+			subject: "one two three",
+		});
+	});
+
+	it("sends on Enter, and not while an input method is composing", async () => {
+		await openComposer({ mode: "reply", originalEmail: PARENT });
+		const form = host.querySelector("form") as HTMLFormElement;
+		const asked = vi.spyOn(form, "requestSubmit").mockImplementation(() => {});
+		const enter = (isComposing: boolean) => {
+			const event = new KeyboardEvent("keydown", {
+				key: "Enter",
+				isComposing,
+				cancelable: true,
+			});
+			box().dispatchEvent(event);
+			return event.defaultPrevented;
+		};
+		expect(enter(true)).toBe(false);
+		expect(asked).not.toHaveBeenCalled();
+		expect(enter(false)).toBe(true);
+		expect(asked).toHaveBeenCalledTimes(1);
 	});
 });
 
