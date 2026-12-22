@@ -62,10 +62,6 @@ trustPolicyExclude:
   # event's argument order and FreeBSD support (compared 2026-12-15).
   # sass 1.81 asks for chokidar 4.
   - chokidar@4.0.3
-  # The 6.x line has never had provenance, and is ranked against 7.5.x,
-  # published before it with provenance; the change from 6.3.0 is the
-  # ReDoS guard (compared 2026-12-15). 6.3.2 has a trusted publisher.
-  - semver@6.3.1
   # Type declarations alone, no JavaScript; same maintainer as 6.19.2,
   # which had provenance. @types/node 22 asks for ~6.21.0.
   - undici-types@6.21.0
