@@ -9,8 +9,8 @@
  * that is lost is shut out as before: a password change ends its session.
  *
  * Which it is, is the dashboard's word (KIND_HEADER), and the server takes it
- * once: at sign-in, or, for a session from before this, the first time it is
- * said. Said again later it changes nothing, so a token copied from a
+ * once: at sign-in, where saying nothing is a computer, or, for a session
+ * from before this, the first time it is said. Said again later it changes nothing, so a token copied from a
  * computer cannot be made to last by calling itself a phone. Not a security
  * boundary beyond that -- whoever signs in may say either, and whoever knows
  * the password could sign in again anyway.

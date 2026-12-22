@@ -140,9 +140,19 @@ describe("opening the app", () => {
 		expect(await daysLeft(id)).toBeCloseTo(3, 1);
 	});
 
+	it("does not let a sign-in that said nothing be called a phone later", async () => {
+		const id = await idOf(await signIn(OWNER));
+		await runsOutIn(id, 3);
+		await opened(id, "phone");
+		expect(await daysLeft(id)).toBeCloseTo(3, 1);
+	});
+
 	it("tells a session from before what it is on, the first time it is said", async () => {
 		const phone = await idOf(await signIn(OWNER));
 		const computer = await idOf(await signIn(OWNER));
+		await runInDurableObject(auth(), (_i, state) => {
+			state.storage.sql.exec("UPDATE sessions SET device_kind = NULL");
+		});
 		await runsOutIn(phone, 3);
 		await runsOutIn(computer, 3);
 

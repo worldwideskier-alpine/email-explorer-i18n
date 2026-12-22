@@ -547,13 +547,14 @@ export class MailboxDO extends DurableObject<Env> {
 	 * the old password trusted under the new one -- ten of ten, measured.
 	 *
 	 * `kind` is what the session is made on, which decides how long it lasts
-	 * (session-life.ts); one that did not say is told apart when it does.
+	 * (session-life.ts). Always written: a session with none is one from
+	 * before there were kinds, and only those may still be told theirs.
 	 */
 	async login(
 		email: string,
 		password: string,
 		device?: DeviceStanding,
-		kind: DeviceKind | null = null,
+		kind: DeviceKind = "computer",
 	): Promise<Session | null> {
 		if (!this.#isAuthDO) throw new Error("Not an auth DO");
 

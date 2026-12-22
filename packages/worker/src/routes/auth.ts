@@ -306,7 +306,7 @@ export class PostRegister extends OpenAPIRoute {
 					email,
 					password,
 					{ trusted: null, grant: await deviceHash(deviceToken) },
-					deviceKindOf(c.req.raw),
+					deviceKindOf(c.req.raw) ?? "computer",
 				),
 			);
 			if (session) {
@@ -395,7 +395,7 @@ export class PostLogin extends OpenAPIRoute {
 			email,
 			password,
 			{ trusted, grant: await deviceHash(deviceToken) },
-			deviceKindOf(c.req.raw),
+			deviceKindOf(c.req.raw) ?? "computer",
 		);
 
 		if (!session) {
