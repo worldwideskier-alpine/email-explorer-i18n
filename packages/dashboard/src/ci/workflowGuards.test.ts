@@ -153,7 +153,7 @@ const DEPLOY_COMMANDS = [
 	/^pnpm run deploy-dev-worker 2>&1$/,
 	/^npx --no-install wrangler\s/,
 	/^node (?:\.\.|packages\/worker)\/scripts\/[\w-]+\.mjs(?:\s|$)/,
-	/^(?:set|echo|printf|sleep|cat|tee|exit|for|\[)\s/,
+	/^(?:set|echo|printf|sleep|cat|tee|exit|for|\[\[?)\s/,
 	/^(?:break|true|done|fi)$/,
 ];
 
@@ -842,7 +842,7 @@ describe("the deploy workflow", () => {
 	 * file in it could stand in for wrangler.jsonc or a script the token's
 	 * steps run; fetched from another run (`run-id`, `github-token`), it could
 	 * be a pull request's. Nothing else passes between the jobs: the number is
-	 * the one output, and the download the one place that reads it.
+	 * the one output, and the deploy stops when there is none.
 	 */
 	it("hands the deploy only the dashboard, as lint-and-build built it", () => {
 		const transfer = (job: string, action: string) =>
@@ -905,7 +905,19 @@ describe("the deploy workflow", () => {
 			uncommented(source)
 				.join("\n")
 				.match(/\bneeds\b(?!:)/g),
-		).toEqual(["needs"]);
+		).toHaveLength(2);
+		// Read twice: by the download, and before it by the step that stops
+		// when there is no number, which the download takes for "all of them".
+		const steps = stepsOf(jobNamed("deploy"));
+		const guard = steps[steps.indexOf(download ?? "") - 1] ?? "";
+		expect(runLines(guard)[0]).toBe(
+			'if ! [[ "$DASHBOARD" =~ ^[0-9]+$ ]]; then',
+		);
+		expect(runLines(guard).slice(2)).toEqual(["exit 1", "fi"]);
+		expect(guard).toContain(
+			"          DASHBOARD: ${{ needs.lint-and-build.outputs.dashboard }}\n",
+		);
+		expect(guard).not.toMatch(/\n {8}(?:if|continue-on-error):/);
 	});
 
 	/** A tag can be moved to code nobody here has read; a commit cannot. */

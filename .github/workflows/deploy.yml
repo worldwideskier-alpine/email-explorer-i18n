@@ -171,8 +171,8 @@ jobs:
     # what it loads, and this repository's scripts. That keeps a build or
     # test package that turned hostile away from the token and from the
     # Worker's bundle. The dashboard is the one lint-and-build uploaded and
-    # no other job's, but whatever ran in that job before the upload could
-    # shape it, and only the week's wait guards that (pnpm-workspace.yaml).
+    # no other job's, but whatever runs in that job could still shape it, and
+    # only the week's wait guards that (pnpm-workspace.yaml).
     env:
       # This deployment's own values, so a fork configures itself without
       # editing a file this repository keeps changing. Every one is optional:
@@ -215,6 +215,17 @@ jobs:
       # made decides what the deploy reads.
       - name: Apply this deployment's configuration
         run: node packages/worker/scripts/apply-deployment-config.mjs
+      # Without a number the download below takes every artifact of the run,
+      # and a lone one straight into its directory, whoever uploaded it (read
+      # in the pinned action's source). So no number is a stop, not a guess.
+      - name: Stop unless the dashboard has its number
+        run: |
+          if ! [[ "$DASHBOARD" =~ ^[0-9]+$ ]]; then
+            echo "::error::lint-and-build handed over no number for the dashboard it uploaded."
+            exit 1
+          fi
+        env:
+          DASHBOARD: ${{ needs.lint-and-build.outputs.dashboard }}
       # Into the one directory the deployment's assets come from, and
       # nowhere else: unpacked at the workspace's root, a file of the same
       # name could have stood in for wrangler.jsonc or a script below.
