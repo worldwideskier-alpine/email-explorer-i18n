@@ -938,12 +938,16 @@ are still checked, by the `tsc` that runs before the worker tests.
   answer), because the health line above it says all is well as soon as the
   check works again, about mail that arrives from then on. It counts the
   given-up entries of the last two weeks whose message is still in the inbox
-  and not starred, answered or forwarded, so dealing with one takes it off.
-  A failure that asking again would not answer -- a refused key, a reply that
-  was no verdict -- is written down as given up from the start, or a week
-  with a dead key would count as none. The answer is null, and the line
-  absent, when the schedule did not answer within three seconds: a zero there
-  would be a claim nobody checked. It says how many and not which.
+  and not starred, answered or forwarded, so dealing with one takes it off. A
+  failure that asking again would not answer -- a refused key, a reply that
+  was no verdict -- is written down as given up from the start, or a week with
+  a dead key would count as none. The answer is null, and the line absent,
+  when the schedule did not answer within a second (every opening of a mailbox
+  waits for that answer): a zero there would be a claim nobody checked. It
+  says how many and not which. Two edges are left as they are: a message whose
+  recheck comes while no key is set is settled and not counted, and a
+  deployment brought up from before the schedule with a key that is dead for
+  that day counts its offered week, judged or not.
   Known: rolled back to, the code before this writes nothing down, and
   takes the schedule's alarm when it fires and sets no other: what it
   delivered is never asked again, and the schedule waits until something is

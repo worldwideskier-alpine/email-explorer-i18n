@@ -642,6 +642,29 @@ describe("the count of messages never judged", () => {
 		expect(body.spamCheck.leftUnjudged).toBe(1);
 	});
 
+	it("leaves the mailbox opening when its object has no such method, as one from before a deploy", async () => {
+		// An own property is one a call from outside refuses, as it refuses a
+		// method the object's code does not have.
+		await runInDurableObject(mailbox(), (instance) => {
+			(instance as unknown as { leftUnjudged?: unknown }).leftUnjudged = null;
+		});
+		try {
+			await expect(
+				(async () => await mailbox().leftUnjudged(mailboxId))(),
+			).rejects.toThrow();
+			const res = await authenticatedFetch(url);
+			expect(res.status).toBe(200);
+			expect(
+				(await res.json<{ spamCheck: { leftUnjudged: null } }>()).spamCheck
+					.leftUnjudged,
+			).toBeNull();
+		} finally {
+			await runInDurableObject(mailbox(), (instance) => {
+				delete (instance as unknown as { leftUnjudged?: unknown }).leftUnjudged;
+			});
+		}
+	});
+
 	it("says it could not tell, rather than none, when the schedule does not answer", async () => {
 		await deliver("Dead key TRIGGER_CLAUDE_401");
 		expect(await counted()).toBe(1);

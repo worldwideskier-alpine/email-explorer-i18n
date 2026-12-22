@@ -76,11 +76,11 @@ export const RECHECK_RUN_MS = 8 * 60_000;
 export const GIVEN_UP_KEPT_MS = 14 * 24 * 60 * 60_000;
 
 /**
- * How long a mailbox's answer waits for that count. The settings screen, and
- * every save on it, get the count as part of the mailbox, and neither is
- * worth holding up for a number.
+ * How long a mailbox's answer waits for that count. Every opening of a
+ * mailbox waits for that answer, not only the settings screen that shows the
+ * count, and until it is here a composer has no signature to put in.
  */
-export const LEFT_UNJUDGED_LIMIT_MS = 3_000;
+export const LEFT_UNJUDGED_LIMIT_MS = 1_000;
 
 /**
  * Whether a check that got no answer could get one later. A refusal in front
