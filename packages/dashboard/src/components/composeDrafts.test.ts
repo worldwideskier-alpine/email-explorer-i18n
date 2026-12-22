@@ -163,23 +163,89 @@ describe("the subject", () => {
 		});
 	});
 
-	it("sends on Enter, and not while an input method is composing", async () => {
+	it.each([
+		["one\r\n  two\nthree", "one two three"],
+		["Title\r\n", "Title"],
+		["\n", ""],
+	])("takes no line break from what is pasted: %j", async (text, line) => {
+		await openComposer({ mode: "new", originalEmail: null });
+		const typed = vi.fn(() => true);
+		document.execCommand = typed as never;
+		const event = Object.assign(new Event("paste", { cancelable: true }), {
+			clipboardData: { getData: () => text },
+		});
+		box().dispatchEvent(event);
+		expect(event.defaultPrevented).toBe(true);
+		expect(typed.mock.calls).toEqual(line ? [["insertText", false, line]] : []);
+	});
+
+	const enter = (init: KeyboardEventInit = {}) => {
+		const event = new KeyboardEvent("keydown", {
+			key: "Enter",
+			keyCode: 13,
+			cancelable: true,
+			...init,
+		});
+		box().dispatchEvent(event);
+		return event.defaultPrevented;
+	};
+
+	it.each([
+		["one still composing", { isComposing: true }],
+		["Safari's, which ends the composition first", { keyCode: 229 }],
+	])("leaves an input method its Enter: %s", async (_name, init) => {
 		await openComposer({ mode: "reply", originalEmail: PARENT });
-		const form = host.querySelector("form") as HTMLFormElement;
-		const asked = vi.spyOn(form, "requestSubmit").mockImplementation(() => {});
-		const enter = (isComposing: boolean) => {
-			const event = new KeyboardEvent("keydown", {
-				key: "Enter",
-				isComposing,
-				cancelable: true,
-			});
-			box().dispatchEvent(event);
-			return event.defaultPrevented;
-		};
-		expect(enter(true)).toBe(false);
-		expect(asked).not.toHaveBeenCalled();
-		expect(enter(false)).toBe(true);
-		expect(asked).toHaveBeenCalledTimes(1);
+		expect(enter(init)).toBe(false);
+		await settle();
+		expect(replyToEmail).not.toHaveBeenCalled();
+	});
+
+	/**
+	 * Enter used to do nothing while the button was disabled. Asked for by
+	 * requestSubmit(), each press sent the mail again.
+	 */
+	it("sends once on Enter, however often it is pressed", async () => {
+		await openComposer({ mode: "reply", originalEmail: PARENT });
+		let sent = () => {};
+		replyToEmail.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					sent = () => resolve({ data: {} });
+				}),
+		);
+		expect(enter({ repeat: true })).toBe(true);
+		await settle();
+		expect(replyToEmail).not.toHaveBeenCalled();
+		expect(enter()).toBe(true);
+		await settle();
+		enter();
+		await settle();
+		expect(replyToEmail).toHaveBeenCalledTimes(1);
+		sent();
+		await settle();
+	});
+
+	it("goes on to the message on a phone, and sends nothing", async () => {
+		vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+			"Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0 Mobile",
+		);
+		try {
+			await openComposer({ mode: "reply", originalEmail: PARENT });
+			(
+				host.querySelector('input[type="checkbox"]') as HTMLInputElement
+			).click();
+			await settle();
+			expect(box().getAttribute("enterkeyhint")).toBe("next");
+			box().focus();
+			expect(enter()).toBe(true);
+			await settle();
+			expect(document.activeElement).toBe(
+				host.querySelector("textarea:not(#subject)"),
+			);
+			expect(replyToEmail).not.toHaveBeenCalled();
+		} finally {
+			vi.restoreAllMocks();
+		}
 	});
 });
 

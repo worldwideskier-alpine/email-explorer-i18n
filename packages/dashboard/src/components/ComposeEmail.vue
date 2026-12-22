@@ -88,17 +88,20 @@
             <label for="subject" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">{{ t("compose.subject") }}</label>
             <!-- A box that grows with what is in it, so a long subject is read
                  whole here too: a one-line field showed as much of a reply's
-                 as fitted, twenty characters on a phone. Still one line to
-                 what is written: Enter sends, as it did in the field, and a
-                 line break pasted in becomes a space (keepSubjectOnOneLine). A browser
-                 without `field-sizing` shows one line and scrolls it. -->
+                 as fitted, twenty characters on a phone. No limit to its
+                 height: the dialog's middle scrolls. Still one line to what is
+                 written: Enter does what it did in the field (enterInSubject)
+                 and a line break put in becomes a space. A browser without
+                 `field-sizing` shows one line and scrolls it. -->
             <textarea
               id="subject"
               v-model="subject"
               rows="1"
-              @keydown.enter="submitFromSubject"
+              :enterkeyhint="onPhone ? 'next' : undefined"
+              @keydown.enter="enterInSubject"
+              @paste="pasteIntoSubject"
               @input="keepSubjectOnOneLine"
-              class="block field-sizing-content resize-none max-h-40 w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
+              class="block field-sizing-content resize-none w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
               :placeholder="t('compose.subjectPlaceholder')"
               required
             ></textarea>
@@ -261,6 +264,7 @@ import {
 	type PendingAttachment,
 	totalAttachmentBytes,
 } from "@/utils/attachments";
+import { deviceKind } from "@/utils/deviceKind";
 import {
 	htmlToPlainText,
 	plainTextToSimpleHtml,
@@ -295,19 +299,49 @@ const bcc = ref("");
 const showCcBcc = ref(false);
 const subject = ref("");
 
-/** Enter in the subject sends, as it does in any one-line field of a form. */
-function submitFromSubject(event: KeyboardEvent) {
-	// Enter also accepts what an input method is composing.
-	if (event.isComposing) return;
+const onPhone = deviceKind() === "phone";
+
+/**
+ * Enter in the subject, as it was in the one-line field: on a computer it
+ * sends; on a phone it goes on to the message, which is what Android's
+ * keyboard did with a field that had another after it. A box that is not
+ * told so gets the key itself, and would have sent the mail half written.
+ */
+function enterInSubject(event: KeyboardEvent) {
+	// Enter also accepts what an input method is composing. Safari ends the
+	// composition before it sends the key, and marks it only by 229.
+	if (event.isComposing || event.keyCode === 229) return;
 	event.preventDefault();
-	(event.target as HTMLTextAreaElement).form?.requestSubmit();
+	const { form } = event.target as HTMLTextAreaElement;
+	if (onPhone) {
+		form
+			?.querySelector<HTMLElement>(
+				'textarea:not(#subject), [contenteditable="true"]',
+			)
+			?.focus();
+	} else if (!event.repeat) {
+		form?.requestSubmit();
+	}
 }
 
-/** A pasted line break would end the Subject header; a field dropped it. */
+/** A subject is one line of the mail: breaks inside become a space. */
+const onOneLine = (text: string) =>
+	text
+		.replace(/^\s*[\r\n]\s*|\s*[\r\n]\s*$/g, "")
+		.replace(/\s*[\r\n]\s*/g, " ");
+
+/** Pasted through the browser, so the caret and undo are what they were. */
+function pasteIntoSubject(event: ClipboardEvent) {
+	const text = event.clipboardData?.getData("text/plain") ?? "";
+	if (!/[\r\n]/.test(text)) return;
+	event.preventDefault();
+	const line = onOneLine(text);
+	if (line) document.execCommand("insertText", false, line);
+}
+
+/** What comes in another way: dropped, dictated, filled in. */
 function keepSubjectOnOneLine() {
-	if (/[\r\n]/.test(subject.value)) {
-		subject.value = subject.value.replace(/\s*[\r\n]+\s*/g, " ");
-	}
+	if (/[\r\n]/.test(subject.value)) subject.value = onOneLine(subject.value);
 }
 const body = ref("");
 const plainBody = ref("");
@@ -761,6 +795,9 @@ const send = async () => {
 	// out without it and said "sent". The button waits too; this is the same
 	// for a form submitted from the keyboard.
 	if (isReadingAttachments.value) return;
+	// Nor while it is on its way: requestSubmit() does not ask whether the
+	// button is disabled, and Enter pressed again sent the mail again.
+	if (isLoading.value) return;
 	error.value = null;
 	if (!currentMailbox.value) {
 		error.value = () => t("compose.noMailboxSelected");

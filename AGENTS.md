@@ -1192,18 +1192,22 @@ are still checked, by the `tsc` that runs before the worker tests.
   banner cannot be seen, as in the compose dialog: beside it, it repeated
   the banner over Create for its three seconds (`createMailboxReach.test.ts`).
 - **A subject is read whole.** On 2026-12-22 the owner could read no
-  subject to its end on a phone: it was held to one line on every screen and
-  cut, and in the list the date and the buttons took their share of that line
+  subject to its end on a phone: the list, an open message and the compose
+  dialog held it to one line and cut it, and in the list the date and the buttons took their share of that line
   first. It wraps now, wherever it is shown. In the list it has lines of its
   own under the sender's, whose height is fixed (`min-h-9`) so that the
   buttons that come up under a pointer do not move the rows; an open message
   gives it the line and puts the actions on the next where both do not fit;
-  in the compose dialog it is a `<textarea>` that grows (`field-sizing`), in
-  which Enter sends, as it did in the `<input>`, unless an input method is
-  composing, and a pasted line break becomes a space, since a subject is one
-  line in the mail. Only the lists have a limit, twelve lines, because a
+  in the compose dialog it is a `<textarea>` that grows (`field-sizing`).
+  What the `<input>` did for free is done by hand there: a line break becomes
+  a space, since a subject is one line in the mail; Enter sends on a computer,
+  unless an input method is composing (Safari says so only by `keyCode` 229),
+  and `send()` refuses a second one, since `requestSubmit()` does not ask
+  whether the button is disabled; and on a phone Enter goes on to the message,
+  as Android's keyboard did with the `<input>` -- given a box, it sends the
+  key, and the mail would have gone half written. Only the lists have a limit, twelve lines, because a
   subject is the sender's and an endless one would push every other message
-  off the screen; the open message has none. `subjectInFull.test.ts` holds
+  off the screen; the open message and the compose dialog have none. `subjectInFull.test.ts` holds
   the classes; jsdom lays nothing out, so measure in Chromium after changing
   a row that holds a subject.
 - **The compose dialog's middle scrolls; the message keeps its room.** Its

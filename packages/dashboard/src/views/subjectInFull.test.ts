@@ -81,13 +81,18 @@ describe("a subject", () => {
 		const header = detail.slice(0, detail.indexOf("</h1>"));
 		const rows = [...header.matchAll(/<div class="([^"]*)"/g)].map((m) => m[1]);
 		expect(rows.some((r) => /\bflex-wrap\b/.test(r))).toBe(true);
-		const group = rows.find((r) => r.includes("max-w-full")) ?? "";
-		expect(group).not.toMatch(/\b(min-w-0|flex-1)\b/);
+		// The one that holds Back: allowed to shrink, or given a basis of
+		// nothing, it never wraps and Back is drawn under Reply.
+		const beforeBack = header.slice(0, header.indexOf("router.back()"));
+		const group = [...beforeBack.matchAll(/<div class="([^"]*)"/g)].at(-1);
+		expect(group?.[1]).toMatch(/\bmax-w-full\b/);
+		expect(group?.[1]).not.toMatch(/\b(min-w-0|flex-1)\b/);
 	});
 
 	it("is written in a box that grows, so a reply's is read whole", () => {
 		const tag = /<textarea\s+id="subject"[\s\S]*?>/.exec(composer)?.[0] ?? "";
 		expect(tag).toContain("field-sizing-content");
 		expect(tag).toContain('rows="1"');
+		expect(tag).not.toMatch(/\bmax-h-/);
 	});
 });
