@@ -55,6 +55,10 @@ jobs:
     # A hung install or test used to hold a runner for GitHub's six hours.
     # A whole run takes a few minutes.
     timeout-minutes: 30
+    # The number of the artifact this job uploaded, for the deploy to take
+    # that one and no other (see the deploy's download).
+    outputs:
+      dashboard: ${{ steps.dashboard.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -75,8 +79,11 @@ jobs:
       # The dashboard the deploy serves is this one, as it was built: the
       # deploy job builds nothing, so that no build package runs where the
       # token is (see there). Handed over before the lint, so that biome,
-      # which nothing deployed needs, runs only once it has gone.
+      # which nothing deployed needs, cannot change the files before they go.
+      # It could still replace the artifact, as any job of the run could;
+      # that is what the number above is for.
       - name: Hand the built dashboard to the deploy
+        id: dashboard
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dashboard
@@ -163,9 +170,9 @@ jobs:
     # did not pin. What runs here is four actions, pnpm, node, wrangler and
     # what it loads, and this repository's scripts. That keeps a build or
     # test package that turned hostile away from the token and from the
-    # Worker's bundle; the dashboard it serves was still built by every
-    # build package, and only the week's wait guards that
-    # (pnpm-workspace.yaml).
+    # Worker's bundle. The dashboard is the one lint-and-build uploaded and
+    # no other job's, but whatever ran in that job before the upload could
+    # shape it, and only the week's wait guards that (pnpm-workspace.yaml).
     env:
       # This deployment's own values, so a fork configures itself without
       # editing a file this repository keeps changing. Every one is optional:
@@ -211,10 +218,16 @@ jobs:
       # Into the one directory the deployment's assets come from, and
       # nowhere else: unpacked at the workspace's root, a file of the same
       # name could have stood in for wrangler.jsonc or a script below.
+      #
+      # By its number, not its name. An artifact's name can be deleted and
+      # uploaded again by any job of the run, the test jobs among them, and
+      # by name this took whichever was newest. A replacement has a number
+      # of its own and the one it replaced is gone, so the download fails
+      # here, before any step that holds the token.
       - name: Take the dashboard lint-and-build built
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: dashboard
+          artifact-ids: ${{ needs.lint-and-build.outputs.dashboard }}
           path: packages/worker/dashboard
       - name: Ensure R2 bucket exists
         working-directory: packages/worker/dev

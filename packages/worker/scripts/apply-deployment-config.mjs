@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Rewrites dev/wrangler.jsonc in place with this deployment's own values,
- * taken from the environment. Run from the deploy workflow before building;
+ * taken from the environment. Run in the deploy job before wrangler reads it;
  * see deployment-config.mjs for why the values live outside the file.
  *
  * Editing a checked-in file is deliberate. The alternative -- a generated

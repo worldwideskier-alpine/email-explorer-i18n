@@ -1240,15 +1240,24 @@ holds both. Nor does anything run in the deploy job that those steps do not
 need, since whatever runs earlier in a job can reach the token later in it,
 by rewriting the wrangler on disk: it builds nothing, taking the dashboard
 `lint-and-build` built as an artifact, unpacked only into
-`packages/worker/dashboard`; no job restores pnpm's store from the Actions
-cache, which pnpm trusts file by file unless a file's time changed and
+`packages/worker/dashboard`, and by the number that upload was given rather
+than its name, since any job of the run can delete an artifact and upload
+another by the same name (the number then matches nothing, and the deploy
+stops before a step that holds the token); no job restores pnpm's store from
+the Actions cache, which pnpm trusts file by file unless a file's time changed and
 whichever check job finished first saved, test packages and all (measured);
 and npx is run with `--no-install`, since without it a missing wrangler is
 fetched, the newest and unaged, and run with the token. What reaches the
 token is four actions, pnpm, node, wrangler and what it loads, and this
 repository's scripts; a build or test package reaches neither the token nor
-the Worker's bundle. The dashboard is still served as the build packages
-made it, and only the week's wait guards that. The check below waits up to
+the Worker's bundle. What an install or `pnpm run` starts by itself -- a
+workspace project's `postinstall`, a `predeploy`, a `build` in
+`wrangler.jsonc` -- would put one back, so the same test refuses those, and
+lists the commands the job may run. The dashboard is still whatever the
+packages in `lint-and-build` made it, and only the week's wait guards that.
+The artifact is kept three days: a deploy older than that is run again with
+"Re-run all jobs", or by hand from main, since its deploy job alone finds no
+dashboard to take and stops there. The check below waits up to
 about a minute for the new build to be served: twelve seconds once was not
 enough, and a run failed on a deploy that was fine.
 
@@ -1378,7 +1387,10 @@ release (`trustPolicyExclude`, with why beside it), and it made the frozen
 install's check take about 9 s on an empty cache rather than 3. Another
 exclusion is the owner's to approve, and one whose release has left the
 lockfile fails `releaseAge.test.ts`, which also refuses
-`trustPolicyIgnoreAfter`.
+`trustPolicyIgnoreAfter`, and the ways to change either setting out of its
+sight: a YAML merge key, which pnpm's parser follows and the test's does not,
+or an alias, and a pnpmfile, whose hook can rewrite any setting (the merge key
+and the hook both measured).
 
 Every evening at 18:30 UTC, half an hour after the Worker's cron,
 `night-check.yml` reads `maintenance/last-run.json` and `backup-carry/`

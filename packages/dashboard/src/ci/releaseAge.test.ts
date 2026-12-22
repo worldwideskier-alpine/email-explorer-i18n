@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isScalar, isSeq, parse, parseDocument } from "yaml";
+import { isScalar, isSeq, parse, parseDocument, visit } from "yaml";
 
 /**
  * Nothing published less than a week ago is installed, and Dependabot's
@@ -23,6 +23,10 @@ import { isScalar, isSeq, parse, parseDocument } from "yaml";
  * release older than it), and exclusions, each an exact release the
  * lockfile still pins and explained beside it -- a line left for a release
  * that has gone would let that release back in unexamined.
+ *
+ * What is written there is not all pnpm reads. A merge key, which pnpm's
+ * parser follows and the one here does not, an alias, and a pnpmfile, whose
+ * `updateConfig` hook can rewrite any setting, are refused whole.
  *
  * The files are read with a YAML parser, as pnpm and Dependabot read them: a
  * reading line by line missed a list written without indentation, a quoted
@@ -63,6 +67,11 @@ const lockfileSource = readOne(
 const workflows = import.meta.glob<string>(
 	"../../../../.github/workflows/*.yml",
 	{ query: "?raw", import: "default", eager: true },
+);
+
+/** A pnpmfile at the root, which pnpm loads without being told to. */
+const pnpmfiles = Object.keys(
+	import.meta.glob("../../../../.pnpmfile.{cjs,mjs,js}", { query: "?raw" }),
 );
 
 const WEEK_IN_MINUTES = 7 * 24 * 60;
@@ -183,6 +192,27 @@ function trustProblems(source: string, locked: Set<string>): string[] {
 	return problems;
 }
 
+/** The ways to a setting that reading the settings would not show. */
+function hiddenSettings(source: string): string[] {
+	const problems: string[] = [];
+	visit(parseDocument(source), {
+		Alias: () => {
+			problems.push("an alias");
+		},
+		Pair: (_, pair) => {
+			if (isScalar(pair.key) && pair.key.value === "<<") {
+				problems.push("a merge key");
+			}
+		},
+	});
+	for (const key of ["pnpmfile", "globalPnpmfile", "configDependencies"]) {
+		if (key in asSettings(parse(source))) {
+			problems.push(`${key} loads hooks that can change the settings`);
+		}
+	}
+	return problems;
+}
+
 const COOLDOWN_DAYS = [
 	"default-days",
 	"semver-major-days",
@@ -237,6 +267,15 @@ describe("the week a release waits", () => {
 		const locked = lockedReleases(lockfileSource);
 		expect(locked.size).toBeGreaterThan(100);
 		expect(trustProblems(workspaceSource, locked)).toEqual([]);
+	});
+
+	it("sets nothing where the checks above would not see it", () => {
+		expect(hiddenSettings(workspaceSource)).toEqual([]);
+		expect(pnpmfiles).toEqual([]);
+		// pnpm writes this into the lockfile when a pnpmfile is in use.
+		expect(asSettings(parse(lockfileSource))).not.toHaveProperty(
+			"pnpmfileChecksum",
+		);
 	});
 
 	it("makes Dependabot wait the same week, for every ecosystem", () => {
@@ -347,6 +386,20 @@ describe("what the checks above refuse", () => {
 			`${on}trustPolicyExclude:\n  - semver@6.3.1\n`,
 		]) {
 			expect(trustProblems(settings, locked), settings).not.toEqual([]);
+		}
+	});
+
+	it("refuses a setting brought in from elsewhere", () => {
+		expect(hiddenSettings("trustPolicy: no-downgrade\n")).toEqual([]);
+		for (const settings of [
+			"<<: {trustPolicyIgnoreAfter: 1}\n",
+			"a: &a {minimumReleaseAgeStrict: false}\n<<: *a\n",
+			"a: &a ws\nminimumReleaseAgeExclude: [*a]\n",
+			"pnpmfile: tools/hooks.cjs\n",
+			"globalPnpmfile: /tmp/hooks.cjs\n",
+			"configDependencies:\n  pnpm-plugin-x: 1.0.0\n",
+		]) {
+			expect(hiddenSettings(settings), settings).not.toEqual([]);
 		}
 	});
 

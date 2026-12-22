@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 /**
  * The properties of the deploy workflow that keep a pull request from
@@ -81,6 +82,105 @@ function stepsOf(job: string): string[] {
 function uncommented(text: string): string[] {
 	return text.split("\n").filter((line) => !line.trim().startsWith("#"));
 }
+
+/**
+ * The simple commands of a bash script, those inside `$(...)` included: what
+ * stands between the separators, with quoted text left out and what may
+ * precede a command -- a keyword, an assignment, `timeout`, `env -u` -- taken
+ * off. It reads the bash these workflows use, and what it cannot read comes
+ * out as a command nobody allowed.
+ */
+function commandsOf(script: string): string[] {
+	const found: string[] = [];
+	const read = (from: number, nested: boolean): number => {
+		let text = "";
+		let quoted = false;
+		const end = () => {
+			found.push(text);
+			text = "";
+		};
+		let at = from;
+		for (; at < script.length; at++) {
+			const char = script[at];
+			if (char === "\\") {
+				at++;
+				if (!quoted) text += script[at] === "\n" ? " " : "\\";
+			} else if (char === '"') {
+				quoted = !quoted;
+				if (quoted) text += '""';
+			} else if (char === "$" && script[at + 1] === "(") {
+				at = read(at + 2, true);
+			} else if (char === "`") {
+				text += "`";
+			} else if (quoted) {
+			} else if (char === "'") {
+				at = script.indexOf("'", at + 1);
+				if (at < 0) return script.length;
+				text += "''";
+			} else if (char === "#" && /(^|\s)$/.test(text)) {
+				while (at + 1 < script.length && script[at + 1] !== "\n") at++;
+			} else if (char === ")" && nested) {
+				break;
+			} else if (
+				char === "\n" ||
+				char === ";" ||
+				char === "|" ||
+				(char === "&" && !text.endsWith(">"))
+			) {
+				end();
+			} else {
+				text += char;
+			}
+		}
+		end();
+		return at;
+	};
+	read(0, false);
+	const before =
+		/^(?:(?:if|then|else|elif|do|while|until|!)(?:\s+|$)|\w+=\S*(?:\s+|$)|timeout \d+\s+|env(?: -u \w+)+\s+)/;
+	return found
+		.map((command) => {
+			let rest = command.trim();
+			while (before.test(rest)) rest = rest.replace(before, "");
+			return rest;
+		})
+		.filter((command) => command !== "");
+}
+
+/** What the job that holds the Cloudflare token may run, and nothing else. */
+const DEPLOY_COMMANDS = [
+	/^pnpm install --frozen-lockfile$/,
+	/^pnpm run deploy-dev-worker 2>&1$/,
+	/^npx --no-install wrangler\s/,
+	/^node (?:\.\.|packages\/worker)\/scripts\/[\w-]+\.mjs(?:\s|$)/,
+	/^(?:set|echo|printf|sleep|cat|tee|exit|for|\[)\s/,
+	/^(?:break|true|done|fi)$/,
+];
+
+type Step = Record<string, unknown> & { run?: string; uses?: string };
+
+/** The deploy job's steps, read as Actions reads them. */
+function deploySteps(): Step[] {
+	return parse(deploy ?? "").jobs.deploy.steps;
+}
+
+/** Every package.json of the workspace, the root's among them. */
+const manifests = import.meta.glob<string>(
+	[
+		"../../../../package.json",
+		"../../../*/package.json",
+		"../../../worker/dev/package.json",
+	],
+	{ query: "?raw", import: "default", eager: true },
+);
+
+const workspace = Object.values(
+	import.meta.glob<string>("../../../../pnpm-workspace.yaml", {
+		query: "?raw",
+		import: "default",
+		eager: true,
+	}),
+)[0];
 
 const PUSH_KEY_STEP = "Give the Worker a push key if it has none";
 const OLD_PUSH_KEY_STEP = "Say whether an old push key is still kept on GitHub";
@@ -625,16 +725,30 @@ describe("the deploy workflow", () => {
 	it("runs nothing in the token's job that the token's steps do not need", () => {
 		const job = jobNamed("deploy");
 		expect(job).not.toBe("");
-		const pnpm = uncommented(job)
-			.filter((line) => !/^\s*-?\s*uses:/.test(line))
-			.flatMap(
-				(line) =>
-					line.match(/\bpnpm(?:\s+--?[a-z][\w-]*|\s+[a-z][\w:-]*)*/g) ?? [],
-			);
-		expect(pnpm).toEqual([
+		const steps = deploySteps();
+		const commands = steps.flatMap((step) => commandsOf(step.run ?? ""));
+		expect(commands.filter((one) => /^pnpm\b/.test(one))).toEqual([
 			"pnpm install --frozen-lockfile",
-			"pnpm run deploy-dev-worker",
+			"pnpm run deploy-dev-worker 2>&1",
 		]);
+		expect(
+			commands.filter(
+				(one) => !DEPLOY_COMMANDS.some((allowed) => allowed.test(one)),
+			),
+		).toEqual([]);
+		// `shell:` would run a step's lines through a program of its choosing.
+		for (const step of steps) {
+			expect([
+				"name",
+				"id",
+				"if",
+				"uses",
+				"with",
+				"run",
+				"env",
+				"working-directory",
+			]).toEqual(expect.arrayContaining(Object.keys(step)));
+		}
 		const actions = [...job.matchAll(/uses:\s*([^@\s]+)@/g)].map(
 			([, action]) => action,
 		);
@@ -646,7 +760,11 @@ describe("the deploy workflow", () => {
 		]);
 		for (const [path, source] of Object.entries(workflows)) {
 			for (const line of uncommented(source)) {
-				expect(line, path).not.toMatch(/^\s*cache:|actions\/cache@/);
+				expect(line, path).not.toMatch(/^\s*cache:|actions\/cache[@/]/);
+				// npx by its other names, which --no-install below does not reach.
+				expect(line, path).not.toMatch(
+					/\b(?:pnx|pnpx|dlx|bunx)\b|\bnpm\s+(?:exec|x)\b/,
+				);
 				for (const [npx] of line.matchAll(/\bnpx\b(?:\s+\S+){0,2}/g)) {
 					expect(npx, path).toMatch(/^npx --no-install wrangler$/);
 				}
@@ -655,12 +773,76 @@ describe("the deploy workflow", () => {
 	});
 
 	/**
+	 * What pnpm and wrangler run on the job's behalf, which no line of the
+	 * workflow shows: an install runs every workspace project's own install
+	 * and prepare scripts, `pnpm run` the pre and post scripts beside the one
+	 * named, and `wrangler deploy` the config's `build` command. Any of them
+	 * could put a build package back beside the token.
+	 */
+	it("lets nothing else run through the install or the deploy command", () => {
+		expect(parse(workspace ?? "").packages).toEqual([
+			"packages/*",
+			"packages/worker/dev",
+		]);
+		const scripts = Object.entries(manifests).map(
+			([path, source]) =>
+				[path, JSON.parse(source).scripts ?? {}] as [
+					string,
+					Record<string, string>,
+				],
+		);
+		expect(scripts).toHaveLength(4);
+		for (const [path, own] of scripts) {
+			expect(
+				Object.keys(own).filter((name) =>
+					/^(?:pre|post)?(?:install|prepare|prepublish|deploy|deploy-dev-worker)$|^pnpm:/.test(
+						name,
+					),
+				),
+				path,
+			).toEqual(
+				path.endsWith("worker/dev/package.json")
+					? ["deploy"]
+					: path === "../../../../package.json"
+						? ["deploy-dev-worker"]
+						: [],
+			);
+		}
+		const all = Object.assign({}, ...scripts.map(([, own]) => own));
+		expect(all["deploy-dev-worker"]).toBe(
+			"pnpm run --filter email-explorer-dev-worker deploy",
+		);
+		expect(all.deploy).toBe("wrangler deploy");
+		expect(wrangler).toContain('"main"');
+		expect(wrangler).not.toMatch(/["']?\bbuild\b["']?\s*:/);
+	});
+
+	it("reads the commands of a script as bash does", () => {
+		expect(
+			commandsOf(
+				`set -o pipefail\n# npm run no\nif ! a="$(timeout 90 npx x y 2>&1 | node z.mjs)"; then\n  echo "it's; fine" && npm run build || true\nfi\nb="" pn \\\n  run build\n`,
+			),
+		).toEqual([
+			"set -o pipefail",
+			"npx x y 2>&1",
+			"node z.mjs",
+			'echo ""',
+			"npm run build",
+			"true",
+			"fi",
+			"pn    run build",
+		]);
+	});
+
+	/**
 	 * The dashboard reaches the deploy one way: as lint-and-build built it,
-	 * uploaded before the lint runs, and unpacked into the one directory the
-	 * deployment's assets come from. Unpacked anywhere else, a file in it
-	 * could stand in for wrangler.jsonc or a script the token's steps run;
-	 * fetched from another run (`run-id`, `github-token`), it could be a pull
-	 * request's. Nothing else passes between the jobs: no outputs.
+	 * uploaded before the lint runs, taken by the number of that upload, and
+	 * unpacked into the one directory the deployment's assets come from. By
+	 * name, any job of the run could replace it. Unpacked anywhere else, a
+	 * file in it could stand in for wrangler.jsonc or a script the token's
+	 * steps run; fetched from another run (`run-id`, `github-token`), it could
+	 * be a pull request's. Nothing else passes between the jobs: the number is
+	 * the one output, and the download the one place that reads it.
 	 */
 	it("hands the deploy only the dashboard, as lint-and-build built it", () => {
 		const transfer = (job: string, action: string) =>
@@ -670,7 +852,7 @@ describe("the deploy workflow", () => {
 		const withOf = (step: string) =>
 			(step.split("\n        with:\n")[1] ?? "")
 				.split("\n")
-				.filter((line) => /^ {10}\S/.test(line))
+				.filter((line) => /^ {10}[^\s#]/.test(line))
 				.map((line) => line.trim());
 		const [upload, ...moreUploads] = transfer(
 			"lint-and-build",
@@ -684,8 +866,11 @@ describe("the deploy workflow", () => {
 			"retention-days: 3",
 		]);
 		const built = stepsOf(jobNamed("lint-and-build"));
-		const index = (text: string) =>
-			built.findIndex((step) => step.includes(text));
+		const index = (text: string) => {
+			const found = built.findIndex((step) => step.includes(text));
+			expect(found, text).toBeGreaterThanOrEqual(0);
+			return found;
+		};
 		expect(index("run: pnpm run build\n")).toBeLessThan(
 			index("upload-artifact@"),
 		);
@@ -698,13 +883,29 @@ describe("the deploy workflow", () => {
 		);
 		expect(moreDownloads).toEqual([]);
 		expect(withOf(download ?? "")).toEqual([
-			"name: dashboard",
+			"artifact-ids: ${{ needs.lint-and-build.outputs.dashboard }}",
 			"path: packages/worker/dashboard",
 		]);
 		const source = deploy ?? "";
 		expect(source.match(/upload-artifact@/g)).toHaveLength(1);
 		expect(source.match(/download-artifact@/g)).toHaveLength(1);
-		expect(uncommented(source).join("\n")).not.toMatch(/^\s*outputs:|needs\./m);
+		expect(upload).toMatch(/\n {8}id: dashboard\n/);
+		const { jobs } = parse(source);
+		expect(
+			Object.entries<{ outputs?: unknown }>(jobs).flatMap(([name, job]) =>
+				job.outputs === undefined ? [] : [[name, job.outputs]],
+			),
+		).toEqual([
+			[
+				"lint-and-build",
+				{ dashboard: "${{ steps.dashboard.outputs.artifact-id }}" },
+			],
+		]);
+		expect(
+			uncommented(source)
+				.join("\n")
+				.match(/\bneeds\b(?!:)/g),
+		).toEqual(["needs"]);
 	});
 
 	/** A tag can be moved to code nobody here has read; a commit cannot. */
