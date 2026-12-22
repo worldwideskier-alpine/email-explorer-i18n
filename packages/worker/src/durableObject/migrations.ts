@@ -549,6 +549,20 @@ export const authMigrations: Migration[] = [
              WHERE session_id IS NULL;
         `,
 	},
+	{
+		/**
+		 * What a session was made on, 'phone' or 'computer', which decides how
+		 * long it lasts (session-life.ts). Empty on the rows from before, and
+		 * on any the Worker before this one writes if it is rolled back to:
+		 * the dashboard says it the next time it opens, and until then the
+		 * session ends when it always would have. That Worker reads and
+		 * writes its columns by name, so one more is nothing to it.
+		 */
+		name: "11_session_device_kind",
+		sql: `
+            ALTER TABLE sessions ADD COLUMN device_kind TEXT;
+        `,
+	},
 ];
 
 /**

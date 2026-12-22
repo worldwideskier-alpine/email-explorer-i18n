@@ -432,12 +432,33 @@ are still checked, by the `tsc` that runs before the worker tests.
   before its token and mail, which go in `waitUntil`, and the auth object not
   answering is a 503, not the 401 the dashboard signs out on
   (`auth-quiet-signals.test.ts`).
+- **A phone in use is not signed out by time.** The owner's rule: an app that
+  has let somebody in does not ask again, and the phone's lock stands in for
+  the password. So a session made on a phone or a tablet lasts a year from
+  when the app was last opened, and one made on a computer thirty days from
+  signing in, as every session used to -- a shared computer has no such lock.
+  Root's lasts thirty days anywhere, since root can delete everybody
+  (`session-life.ts`). What moves it on is `/auth/me` and nothing else
+  (`keepSession`, one step in the auth object, at most a write a day), which
+  the dashboard asks once per page and once a day in a page left open
+  (`router/index.ts`); a request that merely carries the token does not, so
+  nothing a message can make the page fetch keeps a session. The session
+  cookie is given its new length with the same answer, but not over the
+  cookie of somebody else signed in there. Which kind a device is, is the
+  dashboard's word (`utils/deviceKind.ts`, `X-Device-Kind`): an iPad says it
+  is a Macintosh, which only the page can see through. The word is taken once
+  -- at sign-in, or the first time it is said for a session from before
+  (`11_session_device_kind`) -- so a token copied off a computer cannot be
+  made to last by calling itself a phone. A phone lost without a lock reads
+  the mail until its password is changed; that is the price, and the guide
+  says so. `session-life.test.ts`, `deviceKind.test.ts`, `guard.test.ts`.
 - **A session that runs out leaves its device a reminder, not the mail.** A
   notification carries the sender and subject of each new message, so a
   subscription is bound to the session that registered it and told the
-  message only while that session lives. A session ends thirty days after
-  sign-in and nothing renews it, and a phone used only to show notifications
-  never signs in on its own: on the thirtieth day it fell silent, switch on,
+  message only while that session lives. A session runs out on a device
+  nobody opens the app on, and a phone used only to show notifications never
+  opens it on its own: that day -- the thirtieth, when every session lasted
+  thirty -- it fell silent, switch on,
   with nothing logged, and the first request it made with the old token, or
   any sign-in anywhere, deleted its subscription. So an expired session row
   is kept for `LAPSED_WINDOW_MS` (thirty days more) -- it signs in nobody,
@@ -524,7 +545,7 @@ are still checked, by the `tsc` that runs before the worker tests.
   search results, not observed). A tab that holds a session does it again
   when a notification is tapped, and when it comes to the front with an
   "open the app" notification showing (`listenForNotifications`): a tab
-  kept open is asked about once per page, and a tap on the notice went to
+  kept open is asked about once a day, and a tap on the notice went to
   `/login`, which sends a signed-in tab away, so opening the app changed
   nothing for a row that was not bound to the session.
   A lapsed Access sign-in is the other way a device goes quiet: a request

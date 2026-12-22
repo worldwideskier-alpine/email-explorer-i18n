@@ -472,7 +472,7 @@ Email Explorer is built with modern web technologies:
 
 ✅ **Authentication & Security**
 - Smart mode: the first account is root
-- Session-based authentication (30-day expiry)
+- Session-based authentication: 30 days on a computer, and on a phone a year from its last use
 - Password hashing with Web Crypto API
 - HttpOnly, Secure, SameSite cookies
 - Root and administrator roles; a mailbox is reached only by the person who holds it
@@ -602,8 +602,9 @@ Email Explorer takes security seriously:
   add. The flags do not protect the token from a script in the page (the
   dashboard keeps it in browser storage too); what does is that messages are
   shown in a sandboxed frame and no message's code runs in the page
-- 30-day session expiry for automatic logout; changing or resetting a
-  password ends the account's other sessions
+- Sessions end after 30 days on a computer, and on a phone a year after the
+  app was last opened there (root's always after 30 days); changing or
+  resetting a password ends the account's other sessions
 - Session tokens use cryptographic randomness
 
 **🛡️ Data Protection**

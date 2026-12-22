@@ -456,6 +456,47 @@ describe("a session that ends by itself", () => {
 		).toEqual([]);
 	});
 
+	/**
+	 * A phone's session is moved on by the question itself (keepSession in
+	 * the Worker), which has to be told it is a phone, and the new time is
+	 * what is kept here: with the old one the router asked at every
+	 * navigation once it had passed.
+	 */
+	it("says what it is on, and keeps the time the server answers", async () => {
+		vi.spyOn(navigator, "userAgent", "get").mockReturnValue(
+			"Mozilla/5.0 (Linux; Android 10; K) Chrome/140.0.0.0 Mobile",
+		);
+		const { auth } = await signedInWithAComposer(Date.now() + 60_000);
+		const checking = auth.checkAuth();
+		await settle();
+		const asked = take("/api/v1/auth/me");
+		expect(asked.config.headers.get("X-Device-Kind")).toBe("phone");
+		expect(asked.config.headers.get("Authorization")).toBe("Bearer first");
+		const later = Date.now() + 365 * 24 * 60 * 60 * 1000;
+		asked.settle(200, {
+			email: "first@example.com",
+			role: "admin",
+			expiresAt: later,
+		});
+		expect(await checking).toBe(true);
+		expect(auth.session?.expiresAt).toBe(later);
+		expect(JSON.parse(localStorage.getItem("session") ?? "").expiresAt).toBe(
+			later,
+		);
+	});
+
+	it("says what it is on when it signs in and registers", async () => {
+		const auth = useAuthStore();
+		const waiting = () => {};
+		void auth.login("first@example.com", "password").catch(waiting);
+		void auth.register("first@example.com", "password").catch(waiting);
+		await settle();
+		for (const path of ["login", "register"]) {
+			const { config } = take(`/api/v1/auth/${path}`);
+			expect(config.headers.get("X-Device-Kind"), path).toBe("computer");
+		}
+	});
+
 	it("asks the server nothing more when it answers 401", async () => {
 		const { auth, ui, unsubscribe } = await signedInWithAComposer(
 			Date.now() + 60_000,

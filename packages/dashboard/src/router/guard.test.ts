@@ -18,7 +18,14 @@ vi.mock("@/services/api", () => ({
 			if (me === "gone") {
 				throw Object.assign(new Error("401"), { response: { status: 401 } });
 			}
-			return { data: { id: "u", email: `${role}@example.com`, role } };
+			return {
+				data: {
+					id: "u",
+					email: `${role}@example.com`,
+					role,
+					expiresAt: Date.now() + 60_000,
+				},
+			};
 		}),
 		setAuthToken: vi.fn(),
 		clearAuthToken: vi.fn(),
@@ -109,6 +116,43 @@ describe("the router's guard", () => {
 			["/account", "Account"],
 		]);
 		expect(printed.filter((line) => line.includes("R0025"))).toEqual([]);
+	});
+});
+
+/**
+ * An app left open is used without being loaded again, and the question is
+ * what keeps a phone's session going (session-life.ts in the Worker). Asked
+ * once per page only, a phone that never reloaded was signed out a year on
+ * with the app in daily use.
+ */
+describe("an app that stays open", () => {
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it("asks about its session once a day, and not at every navigation", async () => {
+		vi.useFakeTimers({ toFake: ["Date"] });
+		signIn("admin");
+		const { default: api } = await import("@/services/api");
+		const asked = vi.mocked(api.getCurrentUser);
+		asked.mockClear();
+		const router = await visits([
+			["/account", "Account"],
+			["/", "Home"],
+		]);
+		expect(asked).toHaveBeenCalledTimes(1);
+
+		const { useAuthStore } = await import("@/stores/auth");
+		const auth = useAuthStore();
+		const day = 24 * 60 * 60 * 1000;
+		if (auth.session) auth.session.expiresAt = Date.now() + 300 * day;
+		vi.setSystemTime(Date.now() + day - 1000);
+		await router.push("/account");
+		expect(asked).toHaveBeenCalledTimes(1);
+		vi.setSystemTime(Date.now() + 1000);
+		await router.push("/");
+		await router.push("/account");
+		expect(asked).toHaveBeenCalledTimes(2);
 	});
 });
 

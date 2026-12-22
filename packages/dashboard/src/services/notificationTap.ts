@@ -38,7 +38,7 @@ export function openWhatWasTapped(
  * bound -- a row from before rows named a session, or a hand-over the Worker
  * refused -- is signed in, and opening it changed nothing: the tap went to
  * /login, which a signed-in tab is sent away from, and the session is asked
- * about once per page. The notice came every day, and after thirty days
+ * about once a day. The notice came every day, and after thirty days
  * stopped. The front-of-screen case is for a tab opened from the home screen
  * rather than by the tap; it asks the browser alone, so switching back to
  * the app costs no request.
