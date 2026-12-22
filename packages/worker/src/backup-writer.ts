@@ -425,8 +425,7 @@ export async function abandonPausedBackup(
 
 /** A slice's outcome: the archive is done, or it paused and will carry on. */
 export type BackupStep =
-	| { kind: "done"; result: BackupResult }
-	| { kind: "paused"; messages: number };
+	{ kind: "done"; result: BackupResult } | { kind: "paused"; messages: number };
 
 /**
  * Writes the mailbox out and returns what happened. Throws if the archive
