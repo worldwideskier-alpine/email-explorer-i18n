@@ -272,3 +272,46 @@ describe("a download in progress", () => {
 		expect(somethingIsBeingWritten(document)).toBe(false);
 	});
 });
+
+/**
+ * The check fails open, so what a refusal left in the inbox is still there
+ * once the check works again -- when every other line here says all is well.
+ */
+describe("mail the spam check never judged", () => {
+	const LINE = "Mail that was never checked and is still in the inbox";
+	const withCheck = (spamCheck: object) => ({
+		...stored(),
+		settings: {
+			...stored().settings,
+			spamFilter: { claudeApiKeyConfigured: true, claudeApiKeyMasked: "sk…" },
+		},
+		spamCheck: {
+			lastSuccessAt: "2026-12-20T03:00:00.000Z",
+			lastSuccessVia: "KIX",
+			lastFailureAt: "2026-12-19T03:00:00.000Z",
+			lastFailureReason: "blocked",
+			lastFailureDetail: null,
+			...spamCheck,
+		},
+	});
+
+	it("is counted on the screen, though the check works again", async () => {
+		getMailbox.mockImplementation(async () => ({
+			data: withCheck({ leftUnjudged: 3 }),
+		}));
+		await mountSettings();
+		expect(host.textContent).toContain(`${LINE} (last two weeks): 3`);
+		expect(host.textContent).not.toContain("The last check failed");
+	});
+
+	it.each([
+		["there is none", { leftUnjudged: 0 }],
+		["the Worker could not tell", { leftUnjudged: null }],
+		["the Worker is older than the screen", {}],
+	])("is not mentioned when %s", async (_when, spamCheck) => {
+		getMailbox.mockImplementation(async () => ({ data: withCheck(spamCheck) }));
+		await mountSettings();
+		expect(host.textContent).toContain("It last worked on");
+		expect(host.textContent).not.toContain(LINE);
+	});
+});

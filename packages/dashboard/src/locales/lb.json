@@ -226,6 +226,7 @@
 		"spamCheckOk": "Si huet de leschte Kéier den {date} funktionéiert.",
 		"spamCheckFailing": "Déi lescht Iwwerpréiwung ass feelgeschloen ({date}).",
 		"spamCheckFailNote": "Post, déi net iwwerpréift konnt ginn, kënnt an d'Postagang, also kann Spam duerchkommen.",
+		"spamCheckLeftUnjudged": "Net iwwerpréift Messagen, déi nach an der Postagang sinn (lescht zwou Wochen): {count}",
 		"spamCheckUnauthorized": "De API-Schlëssel gouf ofgeleent. Kuckt de Schlëssel no.",
 		"spamCheckForbidden": "De API-Schlëssel huet keng Berechtegung fir dësen Opruff. Kuckt de Workspace no, zu deem en gehéiert.",
 		"spamCheckBlocked": "D'Ufro gouf ofgeleent, ier se bei d'API koum. De Schlëssel ass net d'Problem.",

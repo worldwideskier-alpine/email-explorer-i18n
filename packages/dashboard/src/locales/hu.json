@@ -226,6 +226,7 @@
 		"spamCheckOk": "Utoljára {date} napján működött.",
 		"spamCheckFailing": "A legutóbbi ellenőrzés sikertelen volt ({date}).",
 		"spamCheckFailNote": "Az ellenőrizetlen levél a beérkezett üzenetek közé kerül, így átjuthat kéretlen levél.",
+		"spamCheckLeftUnjudged": "Ellenőrizetlen levelek, amelyek még a beérkezett üzenetek között vannak (az elmúlt két hétben): {count}",
 		"spamCheckUnauthorized": "Az API-kulcsot elutasították. Ellenőrizze a kulcsot.",
 		"spamCheckForbidden": "Az API-kulcsnak nincs jogosultsága ehhez a híváshoz. Ellenőrizze a munkaterületet, amelyhez tartozik.",
 		"spamCheckBlocked": "A kérést még azelőtt elutasították, hogy elérte volna az API-t. Nem a kulccsal van a baj.",

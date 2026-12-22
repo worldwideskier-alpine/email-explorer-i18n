@@ -226,6 +226,7 @@
 		"spamCheckOk": "Terakhir berhasil pada {date}.",
 		"spamCheckFailing": "Pemeriksaan terakhir gagal ({date}).",
 		"spamCheckFailNote": "Surat yang tidak dapat diperiksa masuk ke kotak masuk, sehingga spam bisa lolos.",
+		"spamCheckLeftUnjudged": "Surat yang tidak pernah diperiksa dan masih di kotak masuk (dua minggu terakhir): {count}",
 		"spamCheckUnauthorized": "Kunci API ditolak. Periksa kuncinya.",
 		"spamCheckForbidden": "Kunci API tidak memiliki izin untuk panggilan ini. Periksa ruang kerja tempat kunci itu berada.",
 		"spamCheckBlocked": "Permintaan ditolak sebelum sampai ke API. Masalahnya bukan pada kunci.",

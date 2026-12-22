@@ -226,6 +226,7 @@
 		"spamCheckOk": "Den virket sist {date}.",
 		"spamCheckFailing": "Den siste kontrollen mislyktes ({date}).",
 		"spamCheckFailNote": "Post som ikke kunne kontrolleres, havner i innboksen, så søppelpost kan slippe gjennom.",
+		"spamCheckLeftUnjudged": "Post som ikke ble kontrollert og fortsatt er i innboksen (siste to uker): {count}",
 		"spamCheckUnauthorized": "API-nøkkelen ble avvist. Sjekk nøkkelen.",
 		"spamCheckForbidden": "API-nøkkelen har ikke tillatelse til dette kallet. Sjekk arbeidsområdet den hører til.",
 		"spamCheckBlocked": "Forespørselen ble avvist før den nådde API-et. Problemet er ikke nøkkelen.",

@@ -226,6 +226,7 @@
 		"spamCheckOk": "마지막으로 성공한 것은 {date}입니다.",
 		"spamCheckFailing": "최근 판정이 실패했습니다({date}).",
 		"spamCheckFailNote": "판정하지 못한 메일은 받은편지함으로 들어갑니다. 스팸을 놓칠 수 있습니다.",
+		"spamCheckLeftUnjudged": "판정하지 못한 채 받은편지함에 남아 있는 메일(지난 2주): {count}통",
 		"spamCheckUnauthorized": "API 키가 거부되었습니다. 키를 확인하세요.",
 		"spamCheckForbidden": "API 키에 이 호출에 대한 권한이 없습니다. 키가 속한 워크스페이스를 확인하세요.",
 		"spamCheckBlocked": "요청이 API에 도달하기 전에 거부되었습니다. 키의 문제가 아닙니다.",

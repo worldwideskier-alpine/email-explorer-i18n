@@ -226,6 +226,7 @@
 		"spamCheckOk": "Ostatnio zadziałała {date}.",
 		"spamCheckFailing": "Ostatnia kontrola się nie powiodła ({date}).",
 		"spamCheckFailNote": "Poczta, której nie udało się sprawdzić, trafia do skrzynki odbiorczej, więc spam może się przedostać.",
+		"spamCheckLeftUnjudged": "Niesprawdzone wiadomości, które nadal są w skrzynce odbiorczej (ostatnie dwa tygodnie): {count}",
 		"spamCheckUnauthorized": "Klucz API został odrzucony. Sprawdź klucz.",
 		"spamCheckForbidden": "Klucz API nie ma uprawnień do tego wywołania. Sprawdź obszar roboczy, do którego należy.",
 		"spamCheckBlocked": "Żądanie zostało odrzucone, zanim dotarło do API. Problem nie leży w kluczu.",

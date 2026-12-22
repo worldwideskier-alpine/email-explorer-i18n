@@ -145,6 +145,11 @@
             {{ t("settings.spamCheckDetail", { detail: spamCheckSuccessViaText }) }}
           </p>
           <p v-else-if="!spamCheckFailing" class="text-gray-500 dark:text-gray-400">{{ t("settings.spamCheckNeverRun") }}</p>
+          <!-- What failing open left behind. Said whether or not the check
+               works now: it is about mail already in the inbox. -->
+          <p v-if="spamCheckUnjudged" class="text-gray-500 dark:text-gray-400 mt-1">
+            {{ t("settings.spamCheckLeftUnjudged", { count: spamCheckUnjudged }) }}
+          </p>
         </div>
       </div>
 
@@ -442,6 +447,7 @@ import {
 	isSpamCheckFailing,
 	type SpamCheckHealth,
 	spamCheckDetail,
+	spamCheckLeftUnjudged,
 	spamCheckReasonKey,
 	spamCheckSuccessVia,
 } from "@/utils/spamCheckHealth";
@@ -594,6 +600,9 @@ const spamCheckFailing = computed(() => isSpamCheckFailing(spamCheck.value));
 const spamCheckDetailText = computed(() => spamCheckDetail(spamCheck.value));
 const spamCheckSuccessViaText = computed(() =>
 	spamCheckSuccessVia(spamCheck.value),
+);
+const spamCheckUnjudged = computed(() =>
+	spamCheckLeftUnjudged(spamCheck.value),
 );
 const spamCheckReason = computed(() =>
 	t(spamCheckReasonKey(spamCheck.value?.lastFailureReason)),

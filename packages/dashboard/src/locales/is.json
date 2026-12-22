@@ -226,6 +226,7 @@
 		"spamCheckOk": "Hún virkaði síðast {date}.",
 		"spamCheckFailing": "Síðasta athugun mistókst ({date}).",
 		"spamCheckFailNote": "Póstur sem ekki tókst að athuga fer í innhólfið, svo ruslpóstur getur sloppið í gegn.",
+		"spamCheckLeftUnjudged": "Póstur sem var aldrei athugaður og er enn í innhólfinu (síðustu tvær vikur): {count}",
 		"spamCheckUnauthorized": "API-lyklinum var hafnað. Athugaðu lykilinn.",
 		"spamCheckForbidden": "API-lykillinn hefur ekki heimild fyrir þessu kalli. Athugaðu vinnusvæðið sem hann tilheyrir.",
 		"spamCheckBlocked": "Beiðninni var hafnað áður en hún barst API-inu. Lykillinn er ekki vandamálið.",

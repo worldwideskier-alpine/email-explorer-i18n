@@ -226,6 +226,7 @@
 		"spamCheckOk": "L-aħħar darba ħadmet fl-{date}.",
 		"spamCheckFailing": "L-aħħar verifika falliet ({date}).",
 		"spamCheckFailNote": "Il-posta li ma setgħetx tiġi verifikata tmur fl-inbox, għalhekk l-ispam jista' jgħaddi.",
+		"spamCheckLeftUnjudged": "Posta li qatt ma ġiet verifikata u li għadha fl-inbox (l-aħħar ġimagħtejn): {count}",
 		"spamCheckUnauthorized": "Iċ-ċavetta tal-API ġiet miċħuda. Iċċekkja ċ-ċavetta.",
 		"spamCheckForbidden": "Iċ-ċavetta API m'għandhiex permess għal din is-sejħa. Iċċekkja l-workspace li tappartjeni għalih.",
 		"spamCheckBlocked": "It-talba ġiet irrifjutata qabel ma waslet għand l-API. Il-problema mhijiex iċ-ċavetta.",

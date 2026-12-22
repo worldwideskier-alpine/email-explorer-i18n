@@ -226,6 +226,7 @@
 		"spamCheckOk": "Naposledy fungovala {date}.",
 		"spamCheckFailing": "Poslední kontrola selhala ({date}).",
 		"spamCheckFailNote": "Pošta, kterou nešlo zkontrolovat, jde do doručené pošty, takže může procházet spam.",
+		"spamCheckLeftUnjudged": "Nezkontrolované zprávy, které jsou stále v doručené poště (poslední dva týdny): {count}",
 		"spamCheckUnauthorized": "Klíč API byl odmítnut. Zkontrolujte klíč.",
 		"spamCheckForbidden": "Klíč API nemá oprávnění k tomuto volání. Zkontrolujte pracovní prostor, do kterého patří.",
 		"spamCheckBlocked": "Požadavek byl odmítnut dříve, než dorazil k API. Problém není v klíči.",

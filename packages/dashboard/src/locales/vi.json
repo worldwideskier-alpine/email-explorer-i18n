@@ -226,6 +226,7 @@
 		"spamCheckOk": "Lần cuối nó hoạt động là {date}.",
 		"spamCheckFailing": "Lần kiểm tra gần nhất đã thất bại ({date}).",
 		"spamCheckFailNote": "Thư không kiểm tra được sẽ vào hộp thư đến, nên thư rác có thể lọt qua.",
+		"spamCheckLeftUnjudged": "Thư chưa được kiểm tra và vẫn còn trong hộp thư đến (hai tuần qua): {count}",
 		"spamCheckUnauthorized": "Khóa API bị từ chối. Hãy kiểm tra khóa.",
 		"spamCheckForbidden": "Khóa API không có quyền cho lệnh gọi này. Hãy kiểm tra không gian làm việc mà khóa thuộc về.",
 		"spamCheckBlocked": "Yêu cầu đã bị từ chối trước khi đến được API. Vấn đề không nằm ở khóa.",

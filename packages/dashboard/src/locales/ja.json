@@ -226,6 +226,7 @@
 		"spamCheckOk": "最後に判定できたのは {date} です。",
 		"spamCheckFailing": "直近の判定が失敗しています（{date}）。",
 		"spamCheckFailNote": "判定できなかったメールは受信トレイに入ります。迷惑メールを見落とす可能性があります。",
+		"spamCheckLeftUnjudged": "判定できないまま受信トレイにあるメール（過去 2 週間）: {count} 件",
 		"spamCheckUnauthorized": "APIキーが拒否されました。キーを確認してください。",
 		"spamCheckForbidden": "APIキーにこの呼び出しの権限がありません。キーの所属ワークスペースを確認してください。",
 		"spamCheckBlocked": "呼び出しがAPIに届く前に拒否されました。キーの問題ではありません。",

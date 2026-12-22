@@ -6,6 +6,7 @@ import {
 import { beforeEach, describe, expect, it } from "vitest";
 import {
 	GIVE_UP_AFTER_MS,
+	GIVEN_UP_KEPT_MS,
 	RECENT_MS,
 	RECHECK_DELAYS_MS,
 	RECHECK_OBJECT,
@@ -347,10 +348,25 @@ describe("a check that got no answer", () => {
 		expect(await claudeCalls("NEVER")).toBe(asked);
 	});
 
-	it("does not write down a refusal that asking again would not change", async () => {
-		await deliver("Bad key TRIGGER_CLAUDE_401");
+	it("writes a refusal that asking again would not change down as given up, and never asks", async () => {
+		await deliver("Bad key TRIGGER_CLAUDE_401 TRIGGER_CLAUDE_COUNT_DEADKEY");
 		await deliver("Unreadable TRIGGER_CLAUDE_PREAMBLE");
-		expect(await schedule().spamRecheckEntries()).toEqual([]);
+		const entries = await schedule().spamRecheckEntries();
+		expect(entries.map((entry) => entry.last_failure).sort()).toEqual([
+			"malformed",
+			"unauthorized",
+		]);
+		for (const entry of entries) expect(entry.gave_up_at).toBe(entry.first_at);
+		const asked = await claudeCalls("DEADKEY");
+		const ran = await schedule().runSpamRechecks(Date.now() + 60 * 60_000);
+		expect(ran.asked).toBe(0);
+		expect(await claudeCalls("DEADKEY")).toBe(asked);
+		// Nothing left to ask, so no alarm to ask it.
+		expect(
+			await runInDurableObject(schedule(), (_i, state) =>
+				state.storage.getAlarm(),
+			),
+		).toBeNull();
 	});
 
 	it("keeps its schedule apart from the mailbox's night", async () => {
@@ -480,5 +496,180 @@ describe("the last week of a mailbox's inbox", () => {
 		expect(await mailbox().offerRecentForRecheck(mailboxId)).toBe(0);
 		expect(await schedule().spamRecheckEntries()).toEqual([]);
 		expect(await claudeCalls("KEYLESS")).toBe(0);
+	});
+});
+
+/**
+ * What the settings screen says was left in the inbox without ever being
+ * judged. The check fails open, and once it works again its health line says
+ * all is well -- about mail that arrives from then on.
+ */
+describe("the count of messages never judged", () => {
+	beforeEach(async () => {
+		await testAuthBeforeAll();
+		await createDummyMailbox();
+		await giveKey();
+	});
+
+	const url = `http://local.test/api/v1/mailboxes/${mailboxId}`;
+
+	async function counted(): Promise<number | null> {
+		const res = await authenticatedFetch(url);
+		const body = await res.json<{
+			spamCheck: { leftUnjudged: number | null };
+		}>();
+		return body.spamCheck.leftUnjudged;
+	}
+
+	/** Mail written down as given up on, without the waits of asking for it. */
+	async function giveUpOn(
+		ids: string[],
+		{ at = Date.now(), box = mailboxId } = {},
+	): Promise<void> {
+		for (const id of ids) {
+			await schedule().queueSpamRecheck(box, id, "unauthorized", at);
+		}
+	}
+
+	it("is none for mail that was judged, or is still to be asked about", async () => {
+		await deliver("Judged fine");
+		await deliver("Later TRIGGER_CLAUDE_BLOCKED_COUNTLATER_9999");
+		expect(await schedule().spamRecheckEntries()).toHaveLength(1);
+		expect(await counted()).toBe(0);
+	});
+
+	it("counts what was refused for good, and what a day of asking did not answer", async () => {
+		await deliver("Dead key TRIGGER_CLAUDE_401");
+		await deliver("Refused TRIGGER_CLAUDE_BLOCKED_COUNTDAY_9999");
+		expect(await counted()).toBe(1);
+		const refused = (await schedule().spamRecheckEntries()).find(
+			(entry) => entry.gave_up_at === null,
+		);
+		await schedule().runSpamRechecks(
+			(refused?.first_at ?? 0) + GIVE_UP_AFTER_MS + 1,
+		);
+		expect(await counted()).toBe(2);
+	});
+
+	it("lets go of a message its reader has moved, deleted, starred, answered or forwarded", async () => {
+		const subjects = ["moved", "deleted", "starred", "replied", "forwarded"];
+		for (const subject of [...subjects, "left"]) {
+			await deliver(`${subject} TRIGGER_CLAUDE_401`);
+		}
+		const id = (subject: string) => idOf(`${subject} TRIGGER_CLAUDE_401`);
+		expect(await counted()).toBe(6);
+		const acts: [string, string][] = [
+			["moved", "UPDATE emails SET folder_id = 'spam' WHERE id = ?"],
+			["deleted", "DELETE FROM emails WHERE id = ?"],
+			["starred", "UPDATE emails SET starred = 1 WHERE id = ?"],
+			["replied", "UPDATE emails SET replied_at = 'x' WHERE id = ?"],
+			["forwarded", "UPDATE emails SET forwarded_at = 'x' WHERE id = ?"],
+		];
+		let left = 6;
+		for (const [subject, sql] of acts) {
+			const email = await id(subject);
+			await runInDurableObject(mailbox(), (_i, state) => {
+				state.storage.sql.exec(sql, email);
+			});
+			left--;
+			expect(await counted(), subject).toBe(left);
+		}
+	});
+
+	it("is the last two weeks', with nothing having to run for that to be so", async () => {
+		await deliver("Old");
+		await deliver("New");
+		await giveUpOn([await idOf("New")]);
+		// Straight into the table: nothing is written down or asked after it,
+		// which is what would have dropped it.
+		const old = await idOf("Old");
+		const at = Date.now() - GIVEN_UP_KEPT_MS - 60_000;
+		await runInDurableObject(schedule(), (_i, state) => {
+			state.storage.sql.exec(
+				`INSERT INTO spam_rechecks VALUES (?, ?, 1, ?, ?, 'unauthorized', ?)`,
+				mailboxId,
+				old,
+				at,
+				at,
+				at,
+			);
+		});
+		expect(await counted()).toBe(1);
+
+		// And the next one written down drops it.
+		await giveUpOn(["another"]);
+		const ids = (await schedule().spamRecheckEntries()).map((e) => e.email_id);
+		expect(ids).not.toContain(old);
+		expect(ids).toHaveLength(2);
+	});
+
+	it("is this mailbox's own, and not one somebody else's entries add to", async () => {
+		await deliver("Mine");
+		await giveUpOn([await idOf("Mine")], { box: "other@example.com" });
+		expect(await counted()).toBe(0);
+	});
+
+	it("counts more of them than a statement takes parameters", async () => {
+		await deliver("First");
+		const first = await idOf("First");
+		await runInDurableObject(schedule(), (_i, state) => {
+			const at = Date.now();
+			for (const id of [
+				first,
+				...Array.from({ length: 300 }, (_, i) => `x${i}`),
+			]) {
+				state.storage.sql.exec(
+					`INSERT INTO spam_rechecks VALUES (?, ?, 1, ?, ?, 'unauthorized', ?)`,
+					mailboxId,
+					id,
+					at,
+					at,
+					at,
+				);
+			}
+		});
+		expect(await counted()).toBe(1);
+	});
+
+	it("is on what a save hands back too, which replaces the screen's copy", async () => {
+		await deliver("Dead key TRIGGER_CLAUDE_401");
+		const res = await authenticatedFetch(url, {
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ settings: { fromName: "Me" } }),
+		});
+		const body = await res.json<{ spamCheck: { leftUnjudged: number } }>();
+		expect(body.spamCheck.leftUnjudged).toBe(1);
+	});
+
+	it("says it could not tell, rather than none, when the schedule does not answer", async () => {
+		await deliver("Dead key TRIGGER_CLAUDE_401");
+		expect(await counted()).toBe(1);
+		// This mailbox's own way to the schedule, answering never: the count
+		// is given up after its limit and the mailbox still opens.
+		let real: unknown;
+		await runInDurableObject(mailbox(), (instance) => {
+			const held = instance as unknown as { env: object };
+			real = held.env;
+			held.env = {
+				...held.env,
+				MAILBOX: {
+					idFromName: () => "schedule",
+					get: () => ({ givenUpOn: () => new Promise(() => {}) }),
+				},
+			};
+		});
+		try {
+			const res = await authenticatedFetch(url);
+			expect(res.status).toBe(200);
+			expect(
+				(await res.json<{ spamCheck: { leftUnjudged: null } }>()).spamCheck
+					.leftUnjudged,
+			).toBeNull();
+		} finally {
+			await runInDurableObject(mailbox(), (instance) => {
+				(instance as unknown as { env: unknown }).env = real;
+			});
+		}
 	});
 });

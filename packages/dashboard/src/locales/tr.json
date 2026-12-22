@@ -226,6 +226,7 @@
 		"spamCheckOk": "En son {date} tarihinde çalıştı.",
 		"spamCheckFailing": "Son denetim başarısız oldu ({date}).",
 		"spamCheckFailNote": "Denetlenemeyen posta gelen kutusuna düşer, bu yüzden istenmeyen posta geçebilir.",
+		"spamCheckLeftUnjudged": "Denetlenmemiş ve hâlâ gelen kutusunda olan postalar (son iki hafta): {count}",
 		"spamCheckUnauthorized": "API anahtarı reddedildi. Anahtarı denetleyin.",
 		"spamCheckForbidden": "API anahtarının bu çağrı için izni yok. Anahtarın ait olduğu çalışma alanını kontrol edin.",
 		"spamCheckBlocked": "İstek API'ye ulaşmadan önce reddedildi. Sorun anahtarda değil.",

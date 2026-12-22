@@ -226,6 +226,7 @@
 		"spamCheckOk": "Elle a fonctionné pour la dernière fois le {date}.",
 		"spamCheckFailing": "La dernière vérification a échoué ({date}).",
 		"spamCheckFailNote": "Le courrier non vérifié arrive dans la boîte de réception : du spam peut donc passer.",
+		"spamCheckLeftUnjudged": "Messages jamais vérifiés, encore dans la boîte de réception (deux dernières semaines) : {count}",
 		"spamCheckUnauthorized": "La clé d'API a été refusée. Vérifiez la clé.",
 		"spamCheckForbidden": "La clé API n'est pas autorisée pour cet appel. Vérifiez l'espace de travail auquel elle appartient.",
 		"spamCheckBlocked": "La requête a été refusée avant d'atteindre l'API. Le problème ne vient pas de la clé.",

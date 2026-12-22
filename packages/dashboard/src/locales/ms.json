@@ -226,6 +226,7 @@
 		"spamCheckOk": "Ia terakhir berjaya pada {date}.",
 		"spamCheckFailing": "Semakan terakhir gagal ({date}).",
 		"spamCheckFailNote": "Mel yang tidak dapat disemak masuk ke peti masuk, jadi spam boleh terlepas.",
+		"spamCheckLeftUnjudged": "Mel yang tidak pernah disemak dan masih dalam peti masuk (dua minggu lepas): {count}",
 		"spamCheckUnauthorized": "Kunci API ditolak. Semak kunci itu.",
 		"spamCheckForbidden": "Kunci API tidak mempunyai kebenaran untuk panggilan ini. Semak ruang kerja tempat kunci itu berada.",
 		"spamCheckBlocked": "Permintaan ditolak sebelum sampai ke API. Masalahnya bukan pada kunci.",

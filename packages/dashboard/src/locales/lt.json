@@ -226,6 +226,7 @@
 		"spamCheckOk": "Paskutinį kartą jis suveikė {date}.",
 		"spamCheckFailing": "Paskutinis patikrinimas nepavyko ({date}).",
 		"spamCheckFailNote": "Nepatikrintas paštas patenka į gautuosius, todėl brukalas gali prasprūsti.",
+		"spamCheckLeftUnjudged": "Nepatikrinti laiškai, kurie vis dar gautuosiuose (pastarosios dvi savaitės): {count}",
 		"spamCheckUnauthorized": "API raktas atmestas. Patikrinkite raktą.",
 		"spamCheckForbidden": "API raktas neturi teisių šiam iškvietimui. Patikrinkite darbo sritį, kuriai jis priklauso.",
 		"spamCheckBlocked": "Užklausa buvo atmesta dar nepasiekusi API. Problema ne rakte.",

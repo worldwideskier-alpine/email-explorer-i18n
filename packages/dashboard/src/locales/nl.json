@@ -226,6 +226,7 @@
 		"spamCheckOk": "Hij werkte voor het laatst op {date}.",
 		"spamCheckFailing": "De laatste controle is mislukt ({date}).",
 		"spamCheckFailNote": "Post die niet kon worden gecontroleerd, komt in de inbox, dus er kan spam doorheen glippen.",
+		"spamCheckLeftUnjudged": "Berichten die nooit zijn gecontroleerd en nog in de inbox staan (afgelopen twee weken): {count}",
 		"spamCheckUnauthorized": "De API-sleutel is geweigerd. Controleer de sleutel.",
 		"spamCheckForbidden": "De API-sleutel heeft geen toestemming voor deze aanroep. Controleer de workspace waartoe hij behoort.",
 		"spamCheckBlocked": "Het verzoek is geweigerd voordat het de API bereikte. De sleutel is niet het probleem.",

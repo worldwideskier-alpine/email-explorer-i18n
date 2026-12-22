@@ -79,7 +79,7 @@ import {
 import { firingOf, runScheduledMaintenance } from "./scheduled-run";
 import { keepSentCopy, prepareAttachments } from "./sent-copy";
 import { slugify } from "./slugify";
-import { asksAgainLater, recheckObject } from "./spam-recheck";
+import { recheckObject } from "./spam-recheck";
 import { spamStagesOf } from "./spam-stages";
 import {
 	clientIp,
@@ -124,6 +124,11 @@ const MailboxDetailsSchema = z.object({
 		lastFailureAt: z.string().nullable(),
 		lastFailureReason: z.string().nullable(),
 		lastFailureDetail: z.string().nullable(),
+		/**
+		 * Messages of the last two weeks the check never judged, still in the
+		 * inbox; null when that could not be asked. See MailboxDO.leftUnjudged.
+		 */
+		leftUnjudged: z.number().nullable(),
 	}),
 });
 
@@ -147,7 +152,13 @@ async function mailboxResponse(
 	mailboxId: string,
 	settings: { fromName?: string } | null | undefined,
 ) {
-	const ns = env.MAILBOX;
+	const mailbox = env.MAILBOX.get(env.MAILBOX.idFromName(mailboxId));
+	const [health, leftUnjudged] = await Promise.all([
+		mailbox.getSpamCheckHealth(),
+		// A number beside the mailbox, never the reason it cannot be opened:
+		// an object still on the code from before a deploy has no such method.
+		mailbox.leftUnjudged(mailboxId).catch(() => null),
+	]);
 	return {
 		id: mailboxId,
 		name: settings?.fromName || mailboxId,
@@ -156,7 +167,7 @@ async function mailboxResponse(
 		// How the second-stage spam check has been going. It fails open, so
 		// without this the screen shows a configured key whether the check is
 		// working or has been rejected on every message for a week.
-		spamCheck: await ns.get(ns.idFromName(mailboxId)).getSpamCheckHealth(),
+		spamCheck: { ...health, leftUnjudged },
 	};
 }
 
@@ -2808,10 +2819,10 @@ async function receiveEmail(
 	}
 
 	// The check failed open, and the message is in the inbox unjudged: it is
-	// written down to be asked about again later (spam-recheck.ts), for a
-	// failure that comes and goes. Never at the cost of the delivery, which
-	// has happened.
-	if (unanswered && asksAgainLater(unanswered)) {
+	// written down, to be asked about again later for a failure that comes and
+	// goes, and to be counted on the settings screen if it is never answered
+	// (spam-recheck.ts). Never at the cost of the delivery, which has happened.
+	if (unanswered) {
 		await recheckObject(env)
 			.queueSpamRecheck(mailboxId, emailId, unanswered)
 			.catch((e) => console.error("Could not schedule a spam recheck:", e));
