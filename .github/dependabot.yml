@@ -71,12 +71,10 @@ updates:
     # carries no code, so no security fix waits in its next major. Move it
     # with node-version, by hand.
     #
-    # vitest follows @cloudflare/vitest-pool-workers, which runs the worker
-    # suite and names the vitest it takes (^4.1.0 in 0.22.0 and 0.23.0).
-    # vitest 5 under it started no test at all (#48); both suites stay on
-    # one vitest. The pool is deprecated since, renamed
-    # @cloudflare/vitest-plugin, whose range takes vitest 5 too: move vitest
-    # with that change, not before.
+    # vitest follows @cloudflare/vitest-plugin, which runs the worker suite
+    # and names the vitest it takes. Under its predecessor, vitest 5 started
+    # no test at all (#48); the plugin's range takes 4 and 5. Both suites stay
+    # on one vitest, so its major moves by hand, in a change of its own.
     #
     # TypeScript follows vue-tsc, which type-checks the dashboard in every
     # build through TypeScript's own JavaScript API (typescript/lib/tsc).

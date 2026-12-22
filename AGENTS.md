@@ -79,7 +79,7 @@ packages/worker/       The Worker: Hono + chanfana API, MailboxDO, mail ingestio
   src/routes/          Handlers split out of index.ts (auth, push, drafts, ...)
   src/password.ts      PBKDF2 hashing and verification
   src/throttle.ts      Rate-limit policy for login and password reset
-  tests/               Vitest on @cloudflare/vitest-pool-workers
+  tests/               Vitest on @cloudflare/vitest-plugin
   dev/                 THIS deployment: wrangler.jsonc and EmailExplorer() options
   scripts/             Deploy-time tooling, run by node, not bundled
 packages/dashboard/    The Vue 3 SPA, built into the Worker's assets
@@ -1452,8 +1452,9 @@ compiler's.
 
 ### Worker tests
 
-`@cloudflare/vitest-pool-workers` dropped `isolatedStorage` in 0.22, so
-`tests/reset-storage.ts` calls `reset()` after every test through
+The tests run on `@cloudflare/vitest-plugin`, which was
+`@cloudflare/vitest-pool-workers` until its 1.0 ("the pool", here and in the
+comments). It dropped `isolatedStorage` in 0.22, so `tests/reset-storage.ts` calls `reset()` after every test through
 `setupFiles`. That wipes storage completely rather than unwinding one test's
 writes, so state set up in `beforeAll` does not survive into the tests that
 follow it. Set up per test with `beforeEach`.
