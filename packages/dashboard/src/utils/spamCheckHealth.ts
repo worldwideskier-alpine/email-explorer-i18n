@@ -28,6 +28,12 @@ export interface SpamCheckHealth {
 	 * showable. Optional so a dashboard newer than its Worker still works.
 	 */
 	lastFailureDetail?: string | null;
+	/**
+	 * Messages of the last two weeks that the check never judged and that are
+	 * still in the inbox. Null when the Worker could not tell, and absent from
+	 * one older than this dashboard.
+	 */
+	leftUnjudged?: number | null;
 }
 
 /**
@@ -81,6 +87,21 @@ export function spamCheckSuccessVia(
 ): string | null {
 	if (!health?.lastSuccessAt) return null;
 	return health.lastSuccessVia?.trim() || null;
+}
+
+/**
+ * How many messages to say were never judged, or null to say nothing.
+ *
+ * Apart from whether the check is failing now: a refusal that lasted a day
+ * leaves its messages in the inbox after the check works again, and by then
+ * the lines above say all is well. Nothing is said for none, and nothing for
+ * "could not tell" -- a zero there would be a claim nobody checked.
+ */
+export function spamCheckLeftUnjudged(
+	health: SpamCheckHealth | null | undefined,
+): number | null {
+	const count = health?.leftUnjudged;
+	return typeof count === "number" && count > 0 ? count : null;
 }
 
 /**

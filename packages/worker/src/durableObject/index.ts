@@ -32,6 +32,7 @@ import {
 	asksAgainLater,
 	GIVE_UP_AFTER_MS,
 	GIVEN_UP_KEPT_MS,
+	LEFT_UNJUDGED_LIMIT_MS,
 	nextRecheckAt,
 	RECENT_MS,
 	RECHECK_CALL_LIMIT_MS,
@@ -2527,6 +2528,43 @@ export class MailboxDO extends DurableObject<Env> {
 	}
 
 	/**
+	 * How many messages the second-stage check never judged, of the last two
+	 * weeks, that are still this mailbox's reader's to judge; null when the
+	 * schedule that knows did not answer, which is not the same as none.
+	 *
+	 * Only those still in the inbox and not starred, answered or forwarded,
+	 * the rule asking again goes by (recheckSpam): anything else its reader
+	 * has dealt with, and a count that stayed up after that would be a line
+	 * nobody reads. It also keeps the count to mail this mailbox holds,
+	 * since the schedule's entries outlive a purge and a message.
+	 */
+	async leftUnjudged(mailboxId: string): Promise<number | null> {
+		if (this.#isAuthDO || this.#isRecheckDO) return null;
+		try {
+			const ids = await within(
+				recheckObject(this.env).givenUpOn(mailboxId),
+				LEFT_UNJUDGED_LIMIT_MS,
+				"asking which messages were never judged",
+			);
+			if (ids.length === 0) return 0;
+			// The ids as one value: a dead key can leave more of them than a
+			// statement takes parameters.
+			return this.ctx.storage.sql
+				.exec<{ n: number }>(
+					`SELECT COUNT(*) AS n FROM emails
+					  WHERE id IN (SELECT value FROM json_each(?))
+					    AND folder_id = 'inbox' AND starred = 0
+					    AND replied_at IS NULL AND forwarded_at IS NULL`,
+					JSON.stringify(ids),
+				)
+				.one().n;
+		} catch (e) {
+			console.error("Could not count messages left unjudged:", e);
+			return null;
+		}
+	}
+
+	/**
 	 * Begins this mailbox's night, in an alarm of its own. See
 	 * mailbox-night.ts for why each mailbox runs on its own rather than as a
 	 * turn in one pass.
@@ -2923,6 +2961,11 @@ export class MailboxDO extends DurableObject<Env> {
 	 * Writes down a message whose second-stage check got no answer, to be
 	 * asked again later (spam-recheck.ts). Only on the recheck object.
 	 * `attempts` is 1: delivery asked once already.
+	 *
+	 * One that asking again would not answer -- a refused key, a reply that
+	 * was no verdict -- is written down as given up from the start: never
+	 * asked about again, and counted with the rest (leftUnjudged). Left out,
+	 * the count would say nothing about the mail of a week with a dead key.
 	 */
 	async queueSpamRecheck(
 		mailboxId: string,
@@ -2931,19 +2974,47 @@ export class MailboxDO extends DurableObject<Env> {
 		at = Date.now(),
 	): Promise<void> {
 		if (!this.#isRecheckDO) throw new Error("Not the recheck object");
-		const next = nextRecheckAt(1, at, at);
-		if (next === null) return;
+		const next = asksAgainLater(failure) ? nextRecheckAt(1, at, at) : null;
 		this.ctx.storage.sql.exec(
 			`INSERT OR IGNORE INTO spam_rechecks
-			     (mailbox_id, email_id, attempts, first_at, next_at, last_failure)
-			 VALUES (?, ?, 1, ?, ?, ?)`,
+			     (mailbox_id, email_id, attempts, first_at, next_at, last_failure, gave_up_at)
+			 VALUES (?, ?, 1, ?, ?, ?, ?)`,
 			mailboxId,
 			emailId,
 			at,
-			next,
+			next ?? at,
 			failure,
+			next === null ? at : null,
 		);
+		// Here as well as in a run: with nothing left to ask there is no run,
+		// and a dead key's entries would pile up for as long as it was dead.
+		this.#forgetOldGivenUp(at);
 		await this.#armRecheckAlarm();
+	}
+
+	/** Drops the given-up entries whose two weeks as a record are over. */
+	#forgetOldGivenUp(now: number): void {
+		this.ctx.storage.sql.exec(
+			"DELETE FROM spam_rechecks WHERE gave_up_at IS NOT NULL AND gave_up_at < ?",
+			now - GIVEN_UP_KEPT_MS,
+		);
+	}
+
+	/**
+	 * The messages of this mailbox given up on in the last two weeks. Asked
+	 * by the clock, not by what is stored: entries are dropped only when
+	 * something is written down or asked again.
+	 */
+	async givenUpOn(mailboxId: string, now = Date.now()): Promise<string[]> {
+		if (!this.#isRecheckDO) return [];
+		return this.ctx.storage.sql
+			.exec<{ email_id: string }>(
+				"SELECT email_id FROM spam_rechecks WHERE mailbox_id = ? AND gave_up_at >= ?",
+				mailboxId,
+				now - GIVEN_UP_KEPT_MS,
+			)
+			.toArray()
+			.map((row) => row.email_id);
 	}
 
 	/**
@@ -3103,10 +3174,7 @@ export class MailboxDO extends DurableObject<Env> {
 				}
 			}
 			// Given up on, and kept a while as the record that they were.
-			this.ctx.storage.sql.exec(
-				"DELETE FROM spam_rechecks WHERE gave_up_at IS NOT NULL AND gave_up_at < ?",
-				now - GIVEN_UP_KEPT_MS,
-			);
+			this.#forgetOldGivenUp(now);
 		} finally {
 			// Set again for what is left, whatever happened above: an alarm
 			// used up with nothing set after it is a schedule that stops.

@@ -226,6 +226,7 @@
 		"spamCheckOk": "It last worked on {date}.",
 		"spamCheckFailing": "The last check failed ({date}).",
 		"spamCheckFailNote": "Mail that could not be checked goes to the inbox, so spam may be getting through.",
+		"spamCheckLeftUnjudged": "Mail that was never checked and is still in the inbox (last two weeks): {count}",
 		"spamCheckUnauthorized": "The API key was rejected. Check the key.",
 		"spamCheckForbidden": "The API key is not permitted to make this call. Check the workspace it belongs to.",
 		"spamCheckBlocked": "The request was refused before it reached the API. This is not a problem with the key.",

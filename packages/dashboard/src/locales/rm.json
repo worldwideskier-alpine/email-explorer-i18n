@@ -226,6 +226,7 @@
 		"spamCheckOk": "Ella ha funcziunà l'ultima giada ils {date}.",
 		"spamCheckFailing": "L'ultima controlla è fallida ({date}).",
 		"spamCheckFailNote": "La posta che n'ha betg pudì vegnir controllada va en la posta entrada, uschia po spam passar.",
+		"spamCheckLeftUnjudged": "Messadis betg controllads ch'èn anc en la posta entrada (ultimas duas emnas): {count}",
 		"spamCheckUnauthorized": "La clav API è vegnida refusada. Controllai la clav.",
 		"spamCheckForbidden": "La clav API n'ha betg il dretg per questa clamada. Controllai il spazi da lavur al qual ella tutga.",
 		"spamCheckBlocked": "La dumonda è vegnida refusada avant ch'ella ha cuntanschì l'API. La clav n'è betg il problem.",

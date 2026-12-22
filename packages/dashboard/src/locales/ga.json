@@ -226,6 +226,7 @@
 		"spamCheckOk": "D'oibrigh sí an uair dheireanach ar {date}.",
 		"spamCheckFailing": "Theip ar an seiceáil dheireanach ({date}).",
 		"spamCheckFailNote": "Téann post nár seiceáladh chuig an mbosca isteach, mar sin d'fhéadfadh turscar dul tríd.",
+		"spamCheckLeftUnjudged": "Post nár seiceáladh agus atá fós sa bhosca isteach (an dá sheachtain seo caite): {count}",
 		"spamCheckUnauthorized": "Diúltaíodh don eochair API. Seiceáil an eochair.",
 		"spamCheckForbidden": "Níl cead ag an eochair API an glao seo a dhéanamh. Seiceáil an spás oibre lena mbaineann sí.",
 		"spamCheckBlocked": "Diúltaíodh don iarratas sular shroich sé an API. Ní hí an eochair an fhadhb.",

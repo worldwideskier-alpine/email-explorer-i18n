@@ -226,6 +226,7 @@
 		"spamCheckOk": "Pēdējo reizi tā nostrādāja {date}.",
 		"spamCheckFailing": "Pēdējā pārbaude neizdevās ({date}).",
 		"spamCheckFailNote": "Nepārbaudītais pasts nonāk iesūtnē, tāpēc mēstules var izlauzties cauri.",
+		"spamCheckLeftUnjudged": "Nepārbaudītas vēstules, kas joprojām ir iesūtnē (pēdējās divas nedēļas): {count}",
 		"spamCheckUnauthorized": "API atslēga tika noraidīta. Pārbaudiet atslēgu.",
 		"spamCheckForbidden": "API atslēgai nav atļaujas šim izsaukumam. Pārbaudiet darbvietu, kurai tā pieder.",
 		"spamCheckBlocked": "Pieprasījums tika noraidīts, pirms tas sasniedza API. Problēma nav atslēgā.",

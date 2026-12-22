@@ -226,6 +226,7 @@
 		"spamCheckOk": "Huling gumana ito noong {date}.",
 		"spamCheckFailing": "Nabigo ang huling pagsusuri ({date}).",
 		"spamCheckFailNote": "Ang mail na hindi nasuri ay napupunta sa inbox, kaya maaaring makalusot ang spam.",
+		"spamCheckLeftUnjudged": "Mga mail na hindi nasuri at nasa inbox pa rin (nakaraang dalawang linggo): {count}",
 		"spamCheckUnauthorized": "Tinanggihan ang API key. Suriin ang key.",
 		"spamCheckForbidden": "Walang pahintulot ang API key para sa tawag na ito. Suriin ang workspace kung saan ito nabibilang.",
 		"spamCheckBlocked": "Tinanggihan ang kahilingan bago ito nakarating sa API. Hindi ang key ang problema.",

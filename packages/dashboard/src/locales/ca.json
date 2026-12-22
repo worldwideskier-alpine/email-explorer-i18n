@@ -226,6 +226,7 @@
 		"spamCheckOk": "L'última vegada que va funcionar va ser el {date}.",
 		"spamCheckFailing": "L'última comprovació ha fallat ({date}).",
 		"spamCheckFailNote": "El correu que no s'ha pogut comprovar va a la safata d'entrada, així que pot passar correu brossa.",
+		"spamCheckLeftUnjudged": "Correus sense comprovar que encara són a la safata d'entrada (últimes dues setmanes): {count}",
 		"spamCheckUnauthorized": "S'ha rebutjat la clau d'API. Reviseu la clau.",
 		"spamCheckForbidden": "La clau API no té permís per fer aquesta crida. Comproveu l'espai de treball al qual pertany.",
 		"spamCheckBlocked": "La sol·licitud s'ha rebutjat abans d'arribar a l'API. El problema no és la clau.",

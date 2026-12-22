@@ -226,6 +226,7 @@
 		"spamCheckOk": "Viimati toimis see {date}.",
 		"spamCheckFailing": "Viimane kontroll ebaõnnestus ({date}).",
 		"spamCheckFailNote": "Kontrollimata post läheb postkasti, seega võib rämpspost läbi pääseda.",
+		"spamCheckLeftUnjudged": "Kontrollimata kirjad, mis on endiselt postkastis (viimased kaks nädalat): {count}",
 		"spamCheckUnauthorized": "API-võti lükati tagasi. Kontrollige võtit.",
 		"spamCheckForbidden": "API võtmel puudub selleks päringuks luba. Kontrollige tööruumi, kuhu võti kuulub.",
 		"spamCheckBlocked": "Päring lükati tagasi enne, kui see jõudis API-ni. Probleem ei ole võtmes.",

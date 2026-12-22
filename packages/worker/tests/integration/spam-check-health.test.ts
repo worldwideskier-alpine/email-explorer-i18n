@@ -110,6 +110,7 @@ describe("the second-stage check reports whether it is working", () => {
 			lastFailureAt: null,
 			lastFailureReason: null,
 			lastFailureDetail: null,
+			leftUnjudged: 0,
 		});
 	});
 
@@ -170,6 +171,7 @@ describe("the second-stage check reports whether it is working", () => {
 			lastFailureAt: null,
 			lastFailureReason: null,
 			lastFailureDetail: null,
+			leftUnjudged: 0,
 		});
 	});
 

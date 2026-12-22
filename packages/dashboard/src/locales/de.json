@@ -226,6 +226,7 @@
 		"spamCheckOk": "Zuletzt funktioniert hat sie am {date}.",
 		"spamCheckFailing": "Die letzte Prüfung ist fehlgeschlagen ({date}).",
 		"spamCheckFailNote": "Nicht geprüfte Post landet im Posteingang, es kann also Spam durchkommen.",
+		"spamCheckLeftUnjudged": "Nicht geprüfte Nachrichten, die noch im Posteingang liegen (letzte zwei Wochen): {count}",
 		"spamCheckUnauthorized": "Der API-Schlüssel wurde abgelehnt. Prüfen Sie den Schlüssel.",
 		"spamCheckForbidden": "Der API-Schlüssel ist für diesen Aufruf nicht berechtigt. Prüfen Sie den Workspace, zu dem er gehört.",
 		"spamCheckBlocked": "Die Anfrage wurde abgewiesen, bevor sie die API erreichte. Der Schlüssel ist nicht das Problem.",

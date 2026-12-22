@@ -226,6 +226,7 @@
 		"spamCheckOk": "Ka funksionuar për herë të fundit më {date}.",
 		"spamCheckFailing": "Kontrolli i fundit dështoi ({date}).",
 		"spamCheckFailNote": "Posta që nuk u kontrollua dot shkon në kutinë hyrëse, kështu që spami mund të kalojë.",
+		"spamCheckLeftUnjudged": "Mesazhe të pakontrolluara që janë ende në kutinë hyrëse (dy javët e fundit): {count}",
 		"spamCheckUnauthorized": "Çelësi i API-t u refuzua. Kontrolloni çelësin.",
 		"spamCheckForbidden": "Çelësi API nuk ka leje për këtë thirrje. Kontrolloni hapësirën e punës së cilës i përket.",
 		"spamCheckBlocked": "Kërkesa u refuzua para se të arrinte te API. Problemi nuk është çelësi.",

@@ -226,6 +226,7 @@
 		"spamCheckOk": "A funcționat ultima dată pe {date}.",
 		"spamCheckFailing": "Ultima verificare a eșuat ({date}).",
 		"spamCheckFailNote": "Corespondența care nu a putut fi verificată ajunge în inbox, deci spamul poate trece.",
+		"spamCheckLeftUnjudged": "Mesaje neverificate care sunt încă în inbox (ultimele două săptămâni): {count}",
 		"spamCheckUnauthorized": "Cheia API a fost respinsă. Verificați cheia.",
 		"spamCheckForbidden": "Cheia API nu are permisiunea pentru acest apel. Verificați spațiul de lucru căruia îi aparține.",
 		"spamCheckBlocked": "Cererea a fost respinsă înainte de a ajunge la API. Problema nu este cheia.",

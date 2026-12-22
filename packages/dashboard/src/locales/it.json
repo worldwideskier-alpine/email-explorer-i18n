@@ -226,6 +226,7 @@
 		"spamCheckOk": "L'ultima volta ha funzionato il {date}.",
 		"spamCheckFailing": "L'ultimo controllo è fallito ({date}).",
 		"spamCheckFailNote": "La posta che non è stato possibile controllare finisce in arrivo, quindi può passare posta indesiderata.",
+		"spamCheckLeftUnjudged": "Messaggi mai controllati e ancora in arrivo (ultime due settimane): {count}",
 		"spamCheckUnauthorized": "La chiave API è stata rifiutata. Controlla la chiave.",
 		"spamCheckForbidden": "La chiave API non è autorizzata per questa chiamata. Verifica lo spazio di lavoro a cui appartiene.",
 		"spamCheckBlocked": "La richiesta è stata rifiutata prima di arrivare all'API. Il problema non è la chiave.",

@@ -226,6 +226,7 @@
 		"spamCheckOk": "Nazadnje je delovalo {date}.",
 		"spamCheckFailing": "Zadnje preverjanje ni uspelo ({date}).",
 		"spamCheckFailNote": "Pošta, ki je ni bilo mogoče preveriti, gre v prejeto, zato lahko neželena pošta pride skozi.",
+		"spamCheckLeftUnjudged": "Nepreverjena sporočila, ki so še vedno v prejeti pošti (zadnja dva tedna): {count}",
 		"spamCheckUnauthorized": "Ključ API je bil zavrnjen. Preverite ključ.",
 		"spamCheckForbidden": "Ključ API nima dovoljenja za ta klic. Preverite delovni prostor, ki mu pripada.",
 		"spamCheckBlocked": "Zahteva je bila zavrnjena, preden je prispela do API-ja. Težava ni ključ.",

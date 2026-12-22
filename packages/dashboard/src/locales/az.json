@@ -226,6 +226,7 @@
 		"spamCheckOk": "Sonuncu dəfə {date} tarixində işlədi.",
 		"spamCheckFailing": "Son yoxlama uğursuz oldu ({date}).",
 		"spamCheckFailNote": "Yoxlanıla bilməyən poçt gələnlərə düşür, spam keçə bilər.",
+		"spamCheckLeftUnjudged": "Yoxlanılmamış və hələ də gələnlərdə olan məktublar (son iki həftə): {count}",
 		"spamCheckUnauthorized": "API açarı rədd edildi. Açarı yoxlayın.",
 		"spamCheckForbidden": "API açarının bu çağırışı etməyə icazəsi yoxdur. Açarın aid olduğu iş sahəsini yoxlayın.",
 		"spamCheckBlocked": "Sorğu API-yə çatmazdan əvvəl rədd edildi. Problem açarda deyil.",

@@ -226,6 +226,7 @@
 		"spamCheckOk": "最後一次成功是 {date}。",
 		"spamCheckFailing": "最近一次判定失敗（{date}）。",
 		"spamCheckFailNote": "無法判定的郵件會進入收件匣，可能漏掉垃圾郵件。",
+		"spamCheckLeftUnjudged": "未能判定且仍在收件匣中的郵件（過去兩週）：{count} 封",
 		"spamCheckUnauthorized": "API 金鑰遭拒。請檢查金鑰。",
 		"spamCheckForbidden": "API 金鑰沒有此呼叫的權限。請檢查金鑰所屬的工作區。",
 		"spamCheckBlocked": "請求在抵達 API 之前就被拒絕了。問題不在金鑰。",

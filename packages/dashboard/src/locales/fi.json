@@ -226,6 +226,7 @@
 		"spamCheckOk": "Se toimi viimeksi {date}.",
 		"spamCheckFailing": "Viimeisin tarkistus epäonnistui ({date}).",
 		"spamCheckFailNote": "Tarkistamatta jäänyt posti menee saapuneisiin, joten roskapostia voi päästä läpi.",
+		"spamCheckLeftUnjudged": "Tarkistamatta jääneet viestit, jotka ovat yhä saapuneissa (viimeiset kaksi viikkoa): {count}",
 		"spamCheckUnauthorized": "API-avain hylättiin. Tarkista avain.",
 		"spamCheckForbidden": "API-avaimella ei ole oikeutta tähän kutsuun. Tarkista työtila, johon avain kuuluu.",
 		"spamCheckBlocked": "Pyyntö hylättiin ennen kuin se ehti API:lle. Vika ei ole avaimessa.",
