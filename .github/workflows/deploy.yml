@@ -38,15 +38,27 @@ permissions:
   contents: read
 
 jobs:
-  # The checks, as three jobs side by side rather than one after another: the
+  # The checks, as four jobs side by side rather than one after another: the
   # worker's suite is most of the time, and nothing in it waits on the lint,
   # the build or the dashboard's suite. Every one of them still runs on every
-  # pull request, and the deploy waits for all three.
+  # pull request, and the deploy waits for all four.
+  #
+  # No job takes pnpm's store from the Actions cache. pnpm uses a file from
+  # a restored store without hashing it again unless its time has changed,
+  # and the cache was saved by whichever check job got there first, test
+  # packages and all (measured): restored by the deploy, a test package that
+  # turned hostile had the token's job, and restored here, the dashboard the
+  # deploy serves. The test jobs go without it too, so that nothing saves
+  # one. It costs each install a few seconds.
   lint-and-build:
     runs-on: ubuntu-latest
     # A hung install or test used to hold a runner for GitHub's six hours.
     # A whole run takes a few minutes.
     timeout-minutes: 30
+    # The number of the artifact this job uploaded, for the deploy to take
+    # that one and no other (see the deploy's download).
+    outputs:
+      dashboard: ${{ steps.dashboard.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,11 +73,24 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run lint
       # The build type-checks the dashboard, its tests included (vue-tsc).
       - run: pnpm run build
+      # The dashboard the deploy serves is this one, as it was built: the
+      # deploy job builds nothing, so that no build package runs where the
+      # token is (see there). Handed over before the lint, so that biome,
+      # which nothing deployed needs, cannot change the files before they go.
+      # It could still replace the artifact, as any job of the run could;
+      # that is what the number above is for.
+      - name: Hand the built dashboard to the deploy
+        id: dashboard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dashboard
+          path: packages/worker/dashboard
+          if-no-files-found: error
+          retention-days: 3
+      - run: pnpm run lint
 
   # Needs no build: the pool reads the dashboard's assets from nowhere, and
   # the suite type-checks the Worker and its tests itself before it runs.
@@ -80,7 +105,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test-worker
 
@@ -95,7 +119,6 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test-dashboard
 
@@ -135,9 +158,21 @@ jobs:
       contents: read
     # The Cloudflare token is not here. Set on the job, it went to every step
     # -- the third-party actions above and every package install and build
-    # script among them -- when only the four steps that run wrangler need
-    # it. Each of those carries it itself. The actions are pinned to commits
-    # for the same reason: a tag can be moved to code nobody here has read.
+    # script among them -- when only the steps that run wrangler need it.
+    # Each of those carries it itself. The actions are pinned to commits for
+    # the same reason: a tag can be moved to code nobody here has read.
+    #
+    # Nor does anything run in this job that those steps do not need, since
+    # whatever runs earlier in a job can reach the token later in it: rewrite
+    # the wrangler on disk, or write to $GITHUB_ENV. So it builds nothing --
+    # lint-and-build hands over the dashboard -- and restores no cache (see
+    # the checks above), and npx is never let fetch a wrangler the lockfile
+    # did not pin. What runs here is four actions, pnpm, node, wrangler and
+    # what it loads, and this repository's scripts. That keeps a build or
+    # test package that turned hostile away from the token and from the
+    # Worker's bundle. The dashboard is the one lint-and-build uploaded and
+    # no other job's, but whatever runs in that job could still shape it, and
+    # only the week's wait guards that (pnpm-workspace.yaml).
     env:
       # This deployment's own values, so a fork configures itself without
       # editing a file this repository keeps changing. Every one is optional:
@@ -174,13 +209,37 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-          cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Before the build, because the build copies the dashboard into the
-      # place wrangler.jsonc points at and the deploy reads the config.
+      # This deployment's own values, into the runner's copy of
+      # dev/wrangler.jsonc, from this job's own checkout: nothing another job
+      # made decides what the deploy reads.
       - name: Apply this deployment's configuration
         run: node packages/worker/scripts/apply-deployment-config.mjs
-      - run: pnpm run build
+      # Without a number the download below takes every artifact of the run,
+      # and a lone one straight into its directory, whoever uploaded it (read
+      # in the pinned action's source). So no number is a stop, not a guess.
+      - name: Stop unless the dashboard has its number
+        run: |
+          if ! [[ "$DASHBOARD" =~ ^[0-9]+$ ]]; then
+            echo "::error::lint-and-build handed over no number for the dashboard it uploaded."
+            exit 1
+          fi
+        env:
+          DASHBOARD: ${{ needs.lint-and-build.outputs.dashboard }}
+      # Into the one directory the deployment's assets come from, and
+      # nowhere else: unpacked at the workspace's root, a file of the same
+      # name could have stood in for wrangler.jsonc or a script below.
+      #
+      # By its number, not its name. An artifact's name can be deleted and
+      # uploaded again by any job of the run, the test jobs among them, and
+      # by name this took whichever was newest. A replacement has a number
+      # of its own and the one it replaced is gone, so the download fails
+      # here, before any step that holds the token.
+      - name: Take the dashboard lint-and-build built
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.lint-and-build.outputs.dashboard }}
+          path: packages/worker/dashboard
       - name: Ensure R2 bucket exists
         working-directory: packages/worker/dev
         # Asked first, and created only when it is not there. Creating one
@@ -191,10 +250,10 @@ jobs:
         # stop: the deploy below fails loudly if the bucket really is missing.
         run: |
           bucket="$(node ../scripts/bucket-name.mjs)"
-          if npx wrangler r2 bucket info "$bucket" > /dev/null 2>&1; then
+          if npx --no-install wrangler r2 bucket info "$bucket" > /dev/null 2>&1; then
             echo "The R2 bucket is there."
           else
-            npx wrangler r2 bucket create "$bucket" 2>&1 \
+            npx --no-install wrangler r2 bucket create "$bucket" 2>&1 \
               | node ../scripts/withhold.mjs || true
           fi
         env:
@@ -223,7 +282,7 @@ jobs:
           set -o pipefail
           for wait in 0 10 30; do
             sleep "$wait"
-            if timeout 90 npx wrangler deployments status 2>&1 \
+            if timeout 90 npx --no-install wrangler deployments status 2>&1 \
               | node ../scripts/withhold.mjs \
               | tee "$RUNNER_TEMP/status-before.txt"; then
               break
@@ -283,7 +342,7 @@ jobs:
         working-directory: packages/worker/dev
         run: |
           set -o pipefail
-          if ! listed="$(timeout 90 npx wrangler secret list --format json 2>&1 | node ../scripts/withhold.mjs)"; then
+          if ! listed="$(timeout 90 npx --no-install wrangler secret list --format json 2>&1 | node ../scripts/withhold.mjs)"; then
             printf '%s\n' "$listed"
             echo "::warning::Could not read the names of the Worker's secrets, so its push key was left as it is. The next deploy asks again."
             exit 0
@@ -303,7 +362,7 @@ jobs:
             echo "::warning::The Worker has no push key, and making one failed; push notifications stay off until a deploy makes one."
             exit 0
           fi
-          if printf '%s' "$push_key" | timeout 120 npx wrangler secret put VAPID_PRIVATE_KEY 2>&1 | node ../scripts/withhold.mjs; then
+          if printf '%s' "$push_key" | timeout 120 npx --no-install wrangler secret put VAPID_PRIVATE_KEY 2>&1 | node ../scripts/withhold.mjs; then
             echo "The Worker had no push key and has one now."
           else
             echo "::warning::The Worker has no push key, and giving it one failed; the next deploy tries again."
@@ -339,7 +398,7 @@ jobs:
           set -o pipefail
           for wait in 0 10 30; do
             sleep "$wait"
-            if timeout 90 npx wrangler deployments status 2>&1 \
+            if timeout 90 npx --no-install wrangler deployments status 2>&1 \
               | node ../scripts/withhold.mjs \
               | tee "$RUNNER_TEMP/deployments-status.txt"; then
               break
@@ -372,13 +431,13 @@ jobs:
           if [ -z "$bucket" ]; then
             echo "::warning::Could not read the bucket's name, so the Worker's Access settings were left as they are."
           elif [ "$door" = "behind" ]; then
-            if timeout 90 npx wrangler r2 object put "$bucket/settings/access.json" --file "$RUNNER_TEMP/access.json" --content-type application/json --remote 2>&1 | node ../scripts/withhold.mjs; then
+            if timeout 90 npx --no-install wrangler r2 object put "$bucket/settings/access.json" --file "$RUNNER_TEMP/access.json" --content-type application/json --remote 2>&1 | node ../scripts/withhold.mjs; then
               echo "Access stands in front; the Worker checks its token from that team."
             else
               echo "::warning::Access stands in front, but writing its team for the Worker failed; the next deploy tries again."
             fi
           elif [ "$door" = "open" ]; then
-            if timeout 90 npx wrangler r2 object delete "$bucket/settings/access.json" --remote 2>&1 | node ../scripts/withhold.mjs; then
+            if timeout 90 npx --no-install wrangler r2 object delete "$bucket/settings/access.json" --remote 2>&1 | node ../scripts/withhold.mjs; then
               echo "No Access in front; the Worker checks no Access token."
             else
               echo "::warning::No Access in front, but deleting the Worker's Access settings failed; the next deploy tries again."
@@ -411,15 +470,15 @@ jobs:
         working-directory: packages/worker/dev
         run: |
           set -o pipefail
-          now="$(timeout 90 npx wrangler deployments status 2>&1 | node ../scripts/withhold.mjs | node ../scripts/live-version.mjs || true)"
+          now="$(timeout 90 npx --no-install wrangler deployments status 2>&1 | node ../scripts/withhold.mjs | node ../scripts/live-version.mjs || true)"
           if [ "$now" = "version=$BEFORE" ]; then
             echo "The version that was live before this deploy is still live; nothing to roll back."
             exit 0
           fi
-          timeout 120 npx wrangler rollback "$BEFORE" --yes \
+          timeout 120 npx --no-install wrangler rollback "$BEFORE" --yes \
             --message "The deploy of ${GITHUB_SHA::7} failed after it went live (run $GITHUB_RUN_ID)" 2>&1 \
             | node ../scripts/withhold.mjs
-          after="$(timeout 90 npx wrangler deployments status 2>&1 | node ../scripts/withhold.mjs | node ../scripts/live-version.mjs || true)"
+          after="$(timeout 90 npx --no-install wrangler deployments status 2>&1 | node ../scripts/withhold.mjs | node ../scripts/live-version.mjs || true)"
           if [ "$after" != "version=$BEFORE" ]; then
             echo "::error::Rolled back, but the live version is not the one from before (${after:-unreadable})."
             exit 1

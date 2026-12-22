@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 /**
  * The properties of the deploy workflow that keep a pull request from
@@ -61,6 +62,125 @@ function runLines(step: string): string[] {
 	}
 	return body.filter((line) => !line.startsWith("#"));
 }
+
+/** A job of the deploy workflow: from its key to the next job's. */
+function jobNamed(name: string): string {
+	const source = deploy ?? "";
+	const from = source.indexOf(`\n  ${name}:\n`);
+	if (from < 0) return "";
+	const rest = source.slice(from + 1);
+	const next = rest.slice(1).search(/\n {2}[a-z-]+:\n/);
+	return next < 0 ? rest : rest.slice(0, next + 2);
+}
+
+/** A job's steps, each from its `- ` to the next. */
+function stepsOf(job: string): string[] {
+	return job.split(/\n {6}- /).slice(1);
+}
+
+/** The lines of a text that are not YAML comments. */
+function uncommented(text: string): string[] {
+	return text.split("\n").filter((line) => !line.trim().startsWith("#"));
+}
+
+/**
+ * The simple commands of a bash script, those inside `$(...)` included: what
+ * stands between the separators, with quoted text left out and what may
+ * precede a command -- a keyword, an assignment, `timeout`, `env -u` -- taken
+ * off. It reads the bash these workflows use, and what it cannot read comes
+ * out as a command nobody allowed.
+ */
+function commandsOf(script: string): string[] {
+	const found: string[] = [];
+	const read = (from: number, nested: boolean): number => {
+		let text = "";
+		let quoted = false;
+		const end = () => {
+			found.push(text);
+			text = "";
+		};
+		let at = from;
+		for (; at < script.length; at++) {
+			const char = script[at];
+			if (char === "\\") {
+				at++;
+				if (!quoted) text += script[at] === "\n" ? " " : "\\";
+			} else if (char === '"') {
+				quoted = !quoted;
+				if (quoted) text += '""';
+			} else if (char === "$" && script[at + 1] === "(") {
+				at = read(at + 2, true);
+			} else if (char === "`") {
+				text += "`";
+			} else if (quoted) {
+			} else if (char === "'") {
+				at = script.indexOf("'", at + 1);
+				if (at < 0) return script.length;
+				text += "''";
+			} else if (char === "#" && /(^|\s)$/.test(text)) {
+				while (at + 1 < script.length && script[at + 1] !== "\n") at++;
+			} else if (char === ")" && nested) {
+				break;
+			} else if (
+				char === "\n" ||
+				char === ";" ||
+				char === "|" ||
+				(char === "&" && !text.endsWith(">"))
+			) {
+				end();
+			} else {
+				text += char;
+			}
+		}
+		end();
+		return at;
+	};
+	read(0, false);
+	const before =
+		/^(?:(?:if|then|else|elif|do|while|until|!)(?:\s+|$)|\w+=\S*(?:\s+|$)|timeout \d+\s+|env(?: -u \w+)+\s+)/;
+	return found
+		.map((command) => {
+			let rest = command.trim();
+			while (before.test(rest)) rest = rest.replace(before, "");
+			return rest;
+		})
+		.filter((command) => command !== "");
+}
+
+/** What the job that holds the Cloudflare token may run, and nothing else. */
+const DEPLOY_COMMANDS = [
+	/^pnpm install --frozen-lockfile$/,
+	/^pnpm run deploy-dev-worker 2>&1$/,
+	/^npx --no-install wrangler\s/,
+	/^node (?:\.\.|packages\/worker)\/scripts\/[\w-]+\.mjs(?:\s|$)/,
+	/^(?:set|echo|printf|sleep|cat|tee|exit|for|\[\[?)\s/,
+	/^(?:break|true|done|fi)$/,
+];
+
+type Step = Record<string, unknown> & { run?: string; uses?: string };
+
+/** The deploy job's steps, read as Actions reads them. */
+function deploySteps(): Step[] {
+	return parse(deploy ?? "").jobs.deploy.steps;
+}
+
+/** Every package.json of the workspace, the root's among them. */
+const manifests = import.meta.glob<string>(
+	[
+		"../../../../package.json",
+		"../../../*/package.json",
+		"../../../worker/dev/package.json",
+	],
+	{ query: "?raw", import: "default", eager: true },
+);
+
+const workspace = Object.values(
+	import.meta.glob<string>("../../../../pnpm-workspace.yaml", {
+		query: "?raw",
+		import: "default",
+		eager: true,
+	}),
+)[0];
 
 const PUSH_KEY_STEP = "Give the Worker a push key if it has none";
 const OLD_PUSH_KEY_STEP = "Say whether an old push key is still kept on GitHub";
@@ -320,7 +440,7 @@ describe("the deploy workflow", () => {
 			if (line === generated[0]) continue;
 			if (line === 'if [ -z "$push_key" ]; then') continue;
 			expect(line).toMatch(
-				/^if printf '%s' "\$push_key" \| (?:timeout \d+ )?npx wrangler secret put VAPID_PRIVATE_KEY 2>&1 \| node \S*withhold\.mjs; then$/,
+				/^if printf '%s' "\$push_key" \| (?:timeout \d+ )?npx --no-install wrangler secret put VAPID_PRIVATE_KEY 2>&1 \| node \S*withhold\.mjs; then$/,
 			);
 		}
 		expect(uses).toHaveLength(3);
@@ -505,7 +625,7 @@ describe("the deploy workflow", () => {
 			expect(loop, name).toBeGreaterThanOrEqual(0);
 			expect(lines[loop + 1], name).toBe('sleep "$wait"');
 			expect(lines[loop + 2], name).toBe(
-				"if timeout 90 npx wrangler deployments status 2>&1 \\",
+				"if timeout 90 npx --no-install wrangler deployments status 2>&1 \\",
 			);
 			const then = lines.indexOf("break", loop);
 			expect(lines[then - 1], name).toMatch(
@@ -583,10 +703,221 @@ describe("the deploy workflow", () => {
 		for (const line of r2) {
 			expect(line).toContain('"$bucket/settings/access.json"');
 			expect(line).toContain("--remote");
-			expect(line).toMatch(/^if timeout \d+ npx wrangler r2 object /);
+			expect(line).toMatch(
+				/^if timeout \d+ npx --no-install wrangler r2 object /,
+			);
 		}
 		expect(r2[0]).toContain('--file "$RUNNER_TEMP/access.json"');
 		expect(r2[1]).toMatch(/wrangler r2 object delete /);
+	});
+
+	/**
+	 * Whatever runs earlier in a job can reach the token later in it -- by
+	 * rewriting the wrangler on disk, or through $GITHUB_ENV -- so the
+	 * deploy job runs only what the token's steps need: pnpm there installs
+	 * from the lockfile and deploys, and builds and tests nothing. No job
+	 * takes pnpm's store from the cache, which pnpm trusts file by file and
+	 * whichever check job got there first saved, test packages and all. npx
+	 * may not fetch a wrangler the lockfile did not pin, which it does
+	 * without asking when none is installed. And the job's actions are the
+	 * four it needs, so a fifth comes in only by changing this test.
+	 */
+	it("runs nothing in the token's job that the token's steps do not need", () => {
+		const job = jobNamed("deploy");
+		expect(job).not.toBe("");
+		const steps = deploySteps();
+		const commands = steps.flatMap((step) => commandsOf(step.run ?? ""));
+		expect(commands.filter((one) => /^pnpm\b/.test(one))).toEqual([
+			"pnpm install --frozen-lockfile",
+			"pnpm run deploy-dev-worker 2>&1",
+		]);
+		expect(
+			commands.filter(
+				(one) => !DEPLOY_COMMANDS.some((allowed) => allowed.test(one)),
+			),
+		).toEqual([]);
+		// `shell:` would run a step's lines through a program of its choosing.
+		for (const step of steps) {
+			expect([
+				"name",
+				"id",
+				"if",
+				"uses",
+				"with",
+				"run",
+				"env",
+				"working-directory",
+			]).toEqual(expect.arrayContaining(Object.keys(step)));
+		}
+		const actions = [...job.matchAll(/uses:\s*([^@\s]+)@/g)].map(
+			([, action]) => action,
+		);
+		expect(actions).toEqual([
+			"actions/checkout",
+			"pnpm/action-setup",
+			"actions/setup-node",
+			"actions/download-artifact",
+		]);
+		for (const [path, source] of Object.entries(workflows)) {
+			for (const line of uncommented(source)) {
+				expect(line, path).not.toMatch(/^\s*cache:|actions\/cache[@/]/);
+				// npx by its other names, which --no-install below does not reach.
+				expect(line, path).not.toMatch(
+					/\b(?:pnx|pnpx|dlx|bunx)\b|\bnpm\s+(?:exec|x)\b/,
+				);
+				for (const [npx] of line.matchAll(/\bnpx\b(?:\s+\S+){0,2}/g)) {
+					expect(npx, path).toMatch(/^npx --no-install wrangler$/);
+				}
+			}
+		}
+	});
+
+	/**
+	 * What pnpm and wrangler run on the job's behalf, which no line of the
+	 * workflow shows: an install runs every workspace project's own install
+	 * and prepare scripts, `pnpm run` the pre and post scripts beside the one
+	 * named, and `wrangler deploy` the config's `build` command. Any of them
+	 * could put a build package back beside the token.
+	 */
+	it("lets nothing else run through the install or the deploy command", () => {
+		expect(parse(workspace ?? "").packages).toEqual([
+			"packages/*",
+			"packages/worker/dev",
+		]);
+		const scripts = Object.entries(manifests).map(
+			([path, source]) =>
+				[path, JSON.parse(source).scripts ?? {}] as [
+					string,
+					Record<string, string>,
+				],
+		);
+		expect(scripts).toHaveLength(4);
+		for (const [path, own] of scripts) {
+			expect(
+				Object.keys(own).filter((name) =>
+					/^(?:pre|post)?(?:install|prepare|prepublish|deploy|deploy-dev-worker)$|^pnpm:/.test(
+						name,
+					),
+				),
+				path,
+			).toEqual(
+				path.endsWith("worker/dev/package.json")
+					? ["deploy"]
+					: path === "../../../../package.json"
+						? ["deploy-dev-worker"]
+						: [],
+			);
+		}
+		const all = Object.assign({}, ...scripts.map(([, own]) => own));
+		expect(all["deploy-dev-worker"]).toBe(
+			"pnpm run --filter email-explorer-dev-worker deploy",
+		);
+		expect(all.deploy).toBe("wrangler deploy");
+		expect(wrangler).toContain('"main"');
+		expect(wrangler).not.toMatch(/["']?\bbuild\b["']?\s*:/);
+	});
+
+	it("reads the commands of a script as bash does", () => {
+		expect(
+			commandsOf(
+				`set -o pipefail\n# npm run no\nif ! a="$(timeout 90 npx x y 2>&1 | node z.mjs)"; then\n  echo "it's; fine" && npm run build || true\nfi\nb="" pn \\\n  run build\n`,
+			),
+		).toEqual([
+			"set -o pipefail",
+			"npx x y 2>&1",
+			"node z.mjs",
+			'echo ""',
+			"npm run build",
+			"true",
+			"fi",
+			"pn    run build",
+		]);
+	});
+
+	/**
+	 * The dashboard reaches the deploy one way: as lint-and-build built it,
+	 * uploaded before the lint runs, taken by the number of that upload, and
+	 * unpacked into the one directory the deployment's assets come from. By
+	 * name, any job of the run could replace it. Unpacked anywhere else, a
+	 * file in it could stand in for wrangler.jsonc or a script the token's
+	 * steps run; fetched from another run (`run-id`, `github-token`), it could
+	 * be a pull request's. Nothing else passes between the jobs: the number is
+	 * the one output, and the deploy stops when there is none.
+	 */
+	it("hands the deploy only the dashboard, as lint-and-build built it", () => {
+		const transfer = (job: string, action: string) =>
+			stepsOf(jobNamed(job)).filter((step) =>
+				step.includes(`uses: actions/${action}@`),
+			);
+		const withOf = (step: string) =>
+			(step.split("\n        with:\n")[1] ?? "")
+				.split("\n")
+				.filter((line) => /^ {10}[^\s#]/.test(line))
+				.map((line) => line.trim());
+		const [upload, ...moreUploads] = transfer(
+			"lint-and-build",
+			"upload-artifact",
+		);
+		expect(moreUploads).toEqual([]);
+		expect(withOf(upload ?? "")).toEqual([
+			"name: dashboard",
+			"path: packages/worker/dashboard",
+			"if-no-files-found: error",
+			"retention-days: 3",
+		]);
+		const built = stepsOf(jobNamed("lint-and-build"));
+		const index = (text: string) => {
+			const found = built.findIndex((step) => step.includes(text));
+			expect(found, text).toBeGreaterThanOrEqual(0);
+			return found;
+		};
+		expect(index("run: pnpm run build\n")).toBeLessThan(
+			index("upload-artifact@"),
+		);
+		expect(index("upload-artifact@")).toBeLessThan(
+			index("run: pnpm run lint\n"),
+		);
+		const [download, ...moreDownloads] = transfer(
+			"deploy",
+			"download-artifact",
+		);
+		expect(moreDownloads).toEqual([]);
+		expect(withOf(download ?? "")).toEqual([
+			"artifact-ids: ${{ needs.lint-and-build.outputs.dashboard }}",
+			"path: packages/worker/dashboard",
+		]);
+		const source = deploy ?? "";
+		expect(source.match(/upload-artifact@/g)).toHaveLength(1);
+		expect(source.match(/download-artifact@/g)).toHaveLength(1);
+		expect(upload).toMatch(/\n {8}id: dashboard\n/);
+		const { jobs } = parse(source);
+		expect(
+			Object.entries<{ outputs?: unknown }>(jobs).flatMap(([name, job]) =>
+				job.outputs === undefined ? [] : [[name, job.outputs]],
+			),
+		).toEqual([
+			[
+				"lint-and-build",
+				{ dashboard: "${{ steps.dashboard.outputs.artifact-id }}" },
+			],
+		]);
+		expect(
+			uncommented(source)
+				.join("\n")
+				.match(/\bneeds\b(?!:)/g),
+		).toHaveLength(2);
+		// Read twice: by the download, and before it by the step that stops
+		// when there is no number, which the download takes for "all of them".
+		const steps = stepsOf(jobNamed("deploy"));
+		const guard = steps[steps.indexOf(download ?? "") - 1] ?? "";
+		expect(runLines(guard)[0]).toBe(
+			'if ! [[ "$DASHBOARD" =~ ^[0-9]+$ ]]; then',
+		);
+		expect(runLines(guard).slice(2)).toEqual(["exit 1", "fi"]);
+		expect(guard).toContain(
+			"          DASHBOARD: ${{ needs.lint-and-build.outputs.dashboard }}\n",
+		);
+		expect(guard).not.toMatch(/\n {8}(?:if|continue-on-error):/);
 	});
 
 	/** A tag can be moved to code nobody here has read; a commit cannot. */
