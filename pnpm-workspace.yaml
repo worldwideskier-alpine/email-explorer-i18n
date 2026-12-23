@@ -61,32 +61,6 @@ trustPolicyExclude:
   # which had provenance. @types/node 22 asks for ~6.21.0.
   - undici-types@6.21.0
 
-overrides:
-  # The miniflare wrangler brings in pins sharp 0.35.4, which carries the
-  # librsvg advisory GHSA-wq5f-xc86-pv6w (high), fixed in 0.35.5, a patch
-  # release. sharp is miniflare's, for the local runtime: none of it is in
-  # the Worker's bundle. The one @cloudflare/vitest-plugin brings pins
-  # 0.35.5 itself. Drop this once wrangler's miniflare takes 0.35.5 or later.
-  "sharp@<0.35.5": "0.35.5"
-  # undici 7.29.0, which the miniflare wrangler brings pins, carried ten
-  # advisories fixed in 7.29.1 (GHSA-rx4f-c7p8-82vq and the rest; `pnpm
-  # audit`), and 7.29.1 then GHSA-xjj6-f33q-929c (high) and two moderates,
-  # fixed in 7.30.1. It is the Node side of the local runtime and the deploy
-  # tooling: none of it is in the Worker's bundle. Drop this once wrangler's
-  # miniflare takes 7.30.1 or later. The undici 8 that jsdom and the vitest
-  # plugin's miniflare take needs nothing here: both are past the fixed
-  # 8.12.2.
-  "undici@>=7.0.0 <7.30.1": "7.30.1"
-  # The miniflare wrangler brings pins ws 8.21.0 exactly, which
-  # GHSA-37g9-w4hg-h9qr (high) names, fixed in 8.23.0. It is the local
-  # runtime's WebSocket, in Node: none of it is in the Worker's bundle.
-  # Dependabot dismissed its alert by itself; the advisory check in CI, which
-  # reads the lockfile, did not. Copies of ws 8.21 bundled inside the dist of
-  # wrangler, its miniflare, vite and vitest are beyond any override; they go
-  # with wrangler 4.171.0 and vite 8.4.0 or later. Drop this once wrangler's
-  # miniflare takes 8.23.0 or later.
-  "ws@>=8.0.0 <8.23.0": "8.23.1"
-
 # ISO-2022-JP read as mail clients read it, not as the Encoding Standard does:
 # two escape sequences in a row gave a U+FFFD where the sender wrote nothing
 # (AGENTS.md, "Inbound mail"). Keyed by name so it follows each upgrade; an
