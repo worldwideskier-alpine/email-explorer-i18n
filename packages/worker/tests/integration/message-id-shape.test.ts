@@ -232,7 +232,7 @@ describe("asMessageId and messageIdsIn", () => {
 			"a\r\nb@c",
 			"a@b\nX: y",
 			"a b@c",
-			"a b@c",
+			"a\u2028b@c",
 			"a\u0000@b",
 			"a@b@c",
 			"@b",
