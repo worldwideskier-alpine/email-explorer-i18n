@@ -251,6 +251,27 @@ function mayGoThrough(now: number): boolean {
 }
 
 /**
+ * Has the browser look for a new sw.js, the script that shows notifications.
+ *
+ * A browser looks for one when a page is loaded, and a resumed page is not.
+ * The reload below covers a deploy that changed the page's own scripts and
+ * no other: one that changed sw.js alone names the same build, so a phone
+ * kept its old notifications until something else shipped (measured in
+ * Chromium: a page left open kept the old worker through a resume, and had
+ * the new one after this). It reloads nothing, so writing is no reason to
+ * wait. Offline, or behind a lapsed sign-in, it fails and the worker there
+ * is stays.
+ */
+async function lookForANewServiceWorker(): Promise<void> {
+	try {
+		const registered = await navigator.serviceWorker?.getRegistration();
+		await registered?.update();
+	} catch {
+		// The next resume asks again.
+	}
+}
+
+/**
  * Looks once, when the app comes back to the front.
  *
  * A redirect where the page should be is something in front of the site --
@@ -269,6 +290,7 @@ export async function checkOnce(): Promise<void> {
 	const now = Date.now();
 	if (now - lastLookedAt < QUIET_PERIOD_MS) return;
 	lastLookedAt = now;
+	void lookForANewServiceWorker();
 
 	const running = moduleScriptsOf(document);
 	if (running.length === 0) return;
