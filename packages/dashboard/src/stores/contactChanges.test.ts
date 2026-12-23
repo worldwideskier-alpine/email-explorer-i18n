@@ -70,6 +70,18 @@ describe("a change to the contacts", () => {
 		expect(store.contacts).toEqual([{ ...bob, name: "B" }]);
 	});
 
+	it("is in the first list even when that was asked for before it", async () => {
+		const store = useContactStore();
+		const loading = store.fetchContacts("m");
+		await store.saveContact("m", { name: "Bob", email: bob.email });
+		lists[0].answer({ data: [ann] });
+		await loading;
+		expect(lists).toHaveLength(2);
+		lists[1].answer({ data: [ann, bob] });
+		await settle();
+		expect(store.contacts).toEqual([ann, bob]);
+	});
+
 	it("does not land in another mailbox's list", async () => {
 		const store = await loaded("m", [ann]);
 		let answer: Answer = () => {};

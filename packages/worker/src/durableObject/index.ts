@@ -2915,15 +2915,21 @@ export class MailboxDO extends DurableObject<Env> {
 	/**
 	 * Whether another contact has this address, however it is spelled. The
 	 * column is UNIQUE by its exact text, and contacts from before addresses
-	 * were lowercased keep their capitals.
+	 * were lowercased keep their capitals. For a contact being changed, the
+	 * address it has already is its own even so: two from before may differ in
+	 * capitals alone, and neither could be given another name.
 	 */
 	#addressTaken(email: string, exceptId = 0): boolean {
 		return (
 			this.ctx.storage.sql
 				.exec(
-					"SELECT 1 FROM contacts WHERE email = ? COLLATE NOCASE AND id <> ? LIMIT 1",
+					`SELECT 1 FROM contacts WHERE email = ? COLLATE NOCASE AND id <> ?
+					 AND NOT EXISTS (SELECT 1 FROM contacts WHERE id = ? AND email = ?)
+					 LIMIT 1`,
 					email,
 					exceptId,
+					exceptId,
+					email,
 				)
 				.toArray().length > 0
 		);

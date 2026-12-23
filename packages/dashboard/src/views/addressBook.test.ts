@@ -127,6 +127,7 @@ async function at(path: string) {
 	await router.push(`/mailbox/m%40example.com/${path}`);
 	await router.isReady();
 	const host = document.createElement("div");
+	host.id = "app";
 	document.body.appendChild(host);
 	const app = createApp({ render: () => h(RouterView) });
 	app.use(pinia).use(router).use(i18n).mount(host);
@@ -261,11 +262,73 @@ describe("the contacts' screen", () => {
 		await at("contacts");
 		await click(button("Add", "main"));
 		(document.activeElement as HTMLElement).blur();
-		document.body.dispatchEvent(
-			new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-		);
-		await settle();
+		const pressEscape = async (init: KeyboardEventInit) => {
+			document.body.dispatchEvent(
+				new KeyboardEvent("keydown", {
+					key: "Escape",
+					bubbles: true,
+					...init,
+				}),
+			);
+			await settle();
+		};
+		// The one that ends a conversion, as Safari and as the others send it.
+		await pressEscape({ keyCode: 229 });
+		await pressEscape({ isComposing: true });
+		expect($('[role="dialog"]')).toBeTruthy();
+		await pressEscape({});
 		expect($('[role="dialog"]')).toBeNull();
+	});
+
+	it("keeps the page behind the form out of reach while it is open", async () => {
+		await at("contacts");
+		const pencil = $("main li button:last-child");
+		pencil?.focus();
+		await click(pencil);
+		expect($("#app")?.hasAttribute("inert")).toBe(true);
+		await click(button("Cancel", '[role="dialog"]'));
+		expect($("#app")?.hasAttribute("inert")).toBe(false);
+		expect(document.activeElement).toBe(pencil);
+	});
+
+	it("does not carry what was typed for one into another's form", async () => {
+		await at("contacts");
+		await click(button("Add", "main"));
+		await fill("#contact-email", "carol@example.net");
+		await click($("main li button:last-child"));
+		expect($<HTMLInputElement>("#contact-email")?.value).toBe(
+			"ann@example.org",
+		);
+	});
+
+	it("shows the list as it is once told that it was behind", async () => {
+		vi.stubGlobal("confirm", () => true);
+		await at("contacts");
+		await click($("main li button:last-child"));
+		people = people.filter((person) => person.id !== 2);
+		deleteContact.mockRejectedValue({
+			response: { status: 404, data: { error: "Contact not found" } },
+		});
+		await click(button("Delete", '[role="dialog"]'));
+		expect($('[role="dialog"] [role="alert"]')?.textContent).toBe(
+			"That contact no longer exists.",
+		);
+		expect(rows()).toEqual(["Zoe Sample zoe@example.org"]);
+	});
+
+	it("does not go on saying the list would not load once it has", async () => {
+		await at("emails/inbox");
+		listContacts.mockRejectedValueOnce(new Error("offline"));
+		await click(
+			[...document.querySelectorAll<HTMLElement>("aside a")].find(
+				(a) => a.textContent?.trim() === "Contacts",
+			),
+		);
+		expect($("main")?.textContent).toContain("Could not load.");
+		await click(button("Add", "main"));
+		await fill("#contact-email", "mia@example.org");
+		await click(button("Save", '[role="dialog"]'));
+		expect($("main")?.textContent).not.toContain("Could not load.");
 	});
 });
 
@@ -297,6 +360,47 @@ describe("a message's sender", () => {
 		await fill("#contact-name", "Mine");
 		answer({ data: { name: "Theirs" } });
 		await settle();
+		expect($<HTMLInputElement>("#contact-name")?.value).toBe("Mine");
+	});
+
+	it("is saved with their name even when it comes after Save", async () => {
+		let answer = (_: unknown) => {};
+		getSenderName.mockReturnValue(
+			new Promise((r) => {
+				answer = r;
+			}),
+		);
+		await at("email/e1");
+		await click(add());
+		await click(button("Save", '[role="dialog"]'));
+		expect(createContact).not.toHaveBeenCalled();
+		answer({ data: { name: "Late Person" } });
+		await settle();
+		expect(createContact).toHaveBeenCalledWith("m@example.com", {
+			name: "Late Person",
+			email: "new@example.org",
+		});
+	});
+
+	it("is saved without a name that cannot be read", async () => {
+		getSenderName.mockRejectedValue(new Error("offline"));
+		await at("email/e1");
+		await click(add());
+		await click(button("Save", '[role="dialog"]'));
+		expect(createContact).toHaveBeenCalledWith("m@example.com", {
+			name: "",
+			email: "new@example.org",
+		});
+	});
+
+	it("stays in the form when the session ends and takes the message", async () => {
+		await at("email/e1");
+		await click(add());
+		await fill("#contact-name", "Mine");
+		const { useEmailStore } = await import("@/stores/emails");
+		useEmailStore().$reset();
+		await settle();
+		expect($("main")?.textContent).not.toContain("new@example.org");
 		expect($<HTMLInputElement>("#contact-name")?.value).toBe("Mine");
 	});
 

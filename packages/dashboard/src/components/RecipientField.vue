@@ -102,6 +102,15 @@ const isWanted = ref(false);
 const active = ref(-1);
 /** The entry the caret is in: what is looked for, and what a pick replaces. */
 const typed = ref("");
+/**
+ * Where that entry is. Not asked again at the pick: a tap can move the caret
+ * after the list was made for where it was -- `focus` comes first, and the
+ * field scrolling up to make room takes the click that would have told --
+ * and the pick then replaced somebody already in the field, unsaid.
+ */
+let typedAt = 0;
+/** A contact was picked, and nothing has been done here since. */
+let justPicked = false;
 
 /** More than anybody reads through: typing narrows it. */
 const MOST_OFFERED = 50;
@@ -129,7 +138,9 @@ const WHOLE_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
  * `ann@example.com` is a contact.
  */
 function look(value: string) {
-	typed.value = addressAt(value, caret());
+	justPicked = false;
+	typedAt = caret();
+	typed.value = addressAt(value, typedAt);
 	active.value = typed.value && !WHOLE_ADDRESS.test(typed.value) ? 0 : -1;
 }
 function offer() {
@@ -148,7 +159,7 @@ function onInput() {
 }
 
 async function pick(contact: Contact) {
-	const now = withAddressAt(props.modelValue, caret(), contact.email);
+	const now = withAddressAt(props.modelValue, typedAt, contact.email);
 	emit("update:modelValue", now.value);
 	isWanted.value = false;
 	await nextTick();
@@ -160,6 +171,7 @@ async function pick(contact: Contact) {
 	if (now.caret === now.value.length) input.scrollLeft = input.scrollWidth;
 	// focus() offers again when it was not here already.
 	isWanted.value = false;
+	justPicked = true;
 }
 
 function onKey(event: KeyboardEvent) {
@@ -192,11 +204,12 @@ function onKey(event: KeyboardEvent) {
 			if (!event.repeat) void pick(contact);
 		} else if (
 			event.repeat ||
+			justPicked ||
 			(props.modelValue && !addressAt(props.modelValue, caret()))
 		) {
-			// Enter sends from here, as it did. Not where the next address
-			// would go, just after one was picked with that same key: the mail
-			// went with nothing written yet.
+			// Enter sends from here, as it did. Not just after one was picked
+			// with that same key, nor where the next address would go: the
+			// mail went with nothing written yet.
 			event.preventDefault();
 		}
 	}
@@ -219,6 +232,8 @@ watch(offered, (now) => {
  * is scrolled up as far as it stays in sight.
  */
 const LEAST = 120;
+/** One row. Held to more than there is, the last ones were out of reach. */
+const ONE_ROW = 56;
 const MOST = 288;
 const room = ref(MOST);
 
@@ -250,7 +265,7 @@ async function makeRoom() {
 	if (left < LEAST * 1.5 && above > 0 && holder) {
 		holder.scrollTop += Math.min(above, LEAST * 1.5 - left);
 	}
-	room.value = Math.min(MOST, Math.max(LEAST, measure().left));
+	room.value = Math.min(MOST, Math.max(ONE_ROW, measure().left));
 }
 watch(isOpen, makeRoom);
 

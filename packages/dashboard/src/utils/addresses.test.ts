@@ -52,6 +52,37 @@ describe("addresses made unique", () => {
 	});
 });
 
+describe("a domain not written in plain letters", () => {
+	it("is sent to as a type=email field would have it", () => {
+		expect(
+			splitAddresses(
+				"ann@日本語.jp, ann@Exämple.de, ann@ｅｘａｍｐｌｅ．com, ann@example.com\u200b",
+			),
+		).toEqual([
+			"ann@xn--wgv71a119e.jp",
+			"ann@xn--exmple-cua.de",
+			"ann@example.com",
+			"ann@example.com",
+		]);
+	});
+
+	it("is left to be refused when it would become another", () => {
+		for (const odd of [
+			"ann@example.org/日本",
+			"ann@example.org#日本",
+			"ann@日本:80",
+			"ann@日本 example.org",
+			"ann@１２７.1",
+			"Ann <ann@日本語.jp>",
+			"ann@example.org／x",
+			"日本語",
+		]) {
+			expect(splitAddresses(odd)).toEqual([odd]);
+		}
+		expect(splitAddresses("Ann@Example.org")).toEqual(["Ann@Example.org"]);
+	});
+});
+
 describe("the address the caret is in", () => {
 	const list = 'ann@example.org, "a,b"@example.org, ta';
 

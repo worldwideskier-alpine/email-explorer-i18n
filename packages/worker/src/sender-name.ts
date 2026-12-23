@@ -9,7 +9,7 @@ export const CONTACT_NAME_MAX = 200;
  *
  * It is the sender's own text and goes into a field the reader sees before
  * saving it. What would not show there is taken out -- line breaks and other
- * controls, and the marks that turn the direction of text round, with which a
+ * controls, spaces of no width, and the marks that turn the direction of text round, with which a
  * name reads as another -- and it is cut to what a contact may hold. A name
  * that is only the address again is no name.
  *
@@ -27,7 +27,9 @@ export async function senderNameFromOriginal(
 
 export function asContactName(name: string): string {
 	const shown = name
-		.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+		.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "")
+		// Not the joiners (200c, 200d): Persian and emoji are written with them.
+		.replace(/[\u00ad\u200b\u2060\ufeff]/g, "")
 		.replace(/[\p{Cc}\s]+/gu, " ")
 		.trim();
 	// By code points, so that no character is cut in two, and half as many,

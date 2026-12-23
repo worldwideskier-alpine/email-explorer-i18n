@@ -9,8 +9,34 @@
  */
 export function splitAddresses(value: string): string[] {
 	return commaSeparated(value)
-		.map((address) => address.trim())
+		.map((address) => asciiDomain(address.trim()))
 		.filter(Boolean);
+}
+
+/**
+ * The address with its domain as mail is sent to it: `ann@日本語.jp` in its
+ * `xn--` form, and one typed full-width by an input method in plain letters.
+ * A browser does this to what is typed in a `type="email"` field, and only to
+ * that, so the text fields refused addresses that used to be sent to.
+ *
+ * Whatever the URL parser would read as more than a host is left as it is, to
+ * be refused, since it would drop that part and name somebody else's domain;
+ * so is a number, which it makes an IP address of.
+ */
+function asciiDomain(address: string): string {
+	const at = address.lastIndexOf("@") + 1;
+	const domain = address.slice(at);
+	if (!at || !/[^\0-\x7f]/.test(domain) || /[\s/\\?#:%[\]]/.test(domain)) {
+		return address;
+	}
+	try {
+		const { hostname } = new URL(`http://${domain}`);
+		return /^[\d.]+$/.test(hostname)
+			? address
+			: address.slice(0, at) + hostname;
+	} catch {
+		return address;
+	}
 }
 
 /**

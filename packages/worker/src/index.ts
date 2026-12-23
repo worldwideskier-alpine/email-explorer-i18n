@@ -1589,7 +1589,7 @@ class DeleteContact extends OpenAPIRoute {
 		// Awaited: unawaited, every delete answered 204 before it had run --
 		// for an id that did not exist too -- and a failure went nowhere.
 		if (!(await stub.deleteContact(Number(id)))) {
-			return c.json({ error: "Not found" }, 404);
+			return c.json({ error: "Contact not found" }, 404);
 		}
 
 		return c.body(null, 204);

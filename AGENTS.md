@@ -1285,11 +1285,17 @@ are still checked, by the `tsc` that runs before the worker tests.
   fields and not `type="email"`, which tells a script nothing of where the
   caret is and refuses the comma a pick leaves for the next address (both
   measured in Chromium); what is typed is held to what `type="email"` takes
-  by asking a detached one. Three things a rewrite could undo, each a mail to
+  by asking a detached one, with a domain outside ASCII converted first
+  (`splitAddresses`), which a browser does only to what is typed in such a
+  field. Three things a rewrite could undo, each a mail to
   the wrong person or one gone early: Enter picks only the contact that is
   marked, and none is marked beside a whole address (`ann@example.co` begins
-  `ann@example.com`); a pick replaces the entry the caret is in and no other;
-  and Enter just after a pick, or held down, does not send. The list ends
+  `ann@example.com`); a pick replaces the entry the list was made for, not
+  the one the caret is in by then, since a tap moves the caret after `focus`
+  and its click can be lost to the field scrolling up; and Enter just after a
+  pick, or held down, does not send. The form for a contact makes the page
+  behind it `inert`: from the keyboard, another contact's pencil put their id
+  on what was typed, and Save wrote it over them. The list ends
   where the dialog's middle or a phone's keyboard does, and the field is
   scrolled up when that leaves too little (`makeRoom`); jsdom lays nothing
   out, so measure in Chromium. Known: the nightly backup does not hold the

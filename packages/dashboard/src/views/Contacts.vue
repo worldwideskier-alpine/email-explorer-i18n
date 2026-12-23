@@ -67,6 +67,7 @@
     </template>
     <ContactDialog
       v-if="editing"
+      :key="editing.id ?? 'new'"
       :id="editing.id"
       :mailbox-id="mailboxId"
       :name="editing.name ?? ''"
@@ -78,7 +79,7 @@
 
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import ContactDialog from "@/components/ContactDialog.vue";
@@ -122,6 +123,11 @@ const loadContacts = async () => {
 		loadFailed.value = true;
 	}
 };
+
+// A list that has come since, after a contact was saved, is the latest again.
+watch(contacts, () => {
+	if (isLoaded.value) loadFailed.value = false;
+});
 
 onMounted(loadContacts);
 </script>

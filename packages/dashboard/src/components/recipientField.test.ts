@@ -152,6 +152,15 @@ describe("picking one", () => {
 		expect(field().selectionStart).toBe("ann@example.com".length);
 	});
 
+	it("adds to whom the list was made for when the caret has moved since", async () => {
+		// A tap on Bob whose click went elsewhere: the list is the next one's.
+		await type("bob@example.org, ");
+		field().setSelectionRange(5, 5);
+		options()[0].click();
+		await settle();
+		expect(value.value).toBe("bob@example.org, ann@example.com, ");
+	});
+
 	it("is done with the arrows and Enter", async () => {
 		await type("ann");
 		expect(marked()).toBe(0);
@@ -192,7 +201,13 @@ describe("Enter", () => {
 		await press("Enter");
 		expect(value.value).toBe("ann@example.com, bob@example.org");
 		await press("Enter", { repeat: true });
+		await press("Enter");
 		expect(sent).toBe(0);
+		// Asked for again after something else was done here.
+		await type("ann@example.com, bob@example.org");
+		await press("Escape");
+		await press("Enter");
+		expect(sent).toBe(1);
 	});
 
 	it("is the input method's while it is composing", async () => {

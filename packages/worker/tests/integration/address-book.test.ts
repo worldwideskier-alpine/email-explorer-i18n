@@ -1,4 +1,8 @@
-import { createExecutionContext, env } from "cloudflare:test";
+import {
+	createExecutionContext,
+	env,
+	runInDurableObject,
+} from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { asContactName } from "../../src/sender-name";
 import {
@@ -17,7 +21,7 @@ import {
 const API = "http://local.test/api/v1";
 const contacts = `${API}/mailboxes/${mailboxId}/contacts`;
 
-const send = (method: string, url: string, body: object) =>
+const send = (method: string, url: string, body?: object) =>
 	authenticatedFetch(url, {
 		method,
 		headers: { "Content-Type": "application/json" },
@@ -84,6 +88,30 @@ describe("a contact's address", () => {
 			{ name: "New", email: "ann@example.org" },
 			{ name: "B", email: "bea@example.org" },
 		]);
+	});
+
+	it("does not keep two from before that differ in capitals from changing", async () => {
+		await mailbox().createContact({ name: "a", email: "Dup@example.org" });
+		await runInDurableObject(mailbox(), (_, state) => {
+			state.storage.sql.exec(
+				"INSERT INTO contacts (name, email) VALUES ('b', 'dup@example.org')",
+			);
+		});
+		const [, second] = await listed();
+		expect(
+			(
+				await send("PUT", `${contacts}/${second.id}`, {
+					name: "c",
+					email: "dup@example.org",
+				})
+			).status,
+		).toBe(200);
+	});
+
+	it("says which it is when the contact to delete is gone", async () => {
+		const res = await send("DELETE", `${contacts}/77`);
+		expect(res.status).toBe(404);
+		expect(await res.json()).toEqual({ error: "Contact not found" });
 	});
 });
 
@@ -159,6 +187,9 @@ describe("the name of a message's sender", () => {
 	it("holds nothing that would not show in the field", () => {
 		expect(asContactName("Ann\r\nBcc: x\u0000\t y")).toBe("Ann Bcc: x y");
 		expect(asContactName("\u202emoc.knab\u202c Ann")).toBe("moc.knab Ann");
+		expect(asContactName("\u200b\u2060\ufeff")).toBe("");
+		expect(asContactName("\u061cAnn")).toBe("Ann");
+		expect(asContactName("👩\u200d🚀")).toBe("👩\u200d🚀");
 		const long = asContactName("😀".repeat(500));
 		expect(long.length).toBeLessThanOrEqual(200);
 		expect(long).toBe("😀".repeat(100));

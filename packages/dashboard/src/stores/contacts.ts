@@ -15,6 +15,8 @@ export const useContactStore = defineStore("contacts", {
 		contacts: [] as Contact[],
 		/** The mailbox whose contacts these are; null until some have loaded. */
 		loadedFor: null as string | null,
+		/** The mailbox last asked about, whether or not it has answered. */
+		askedFor: null as string | null,
 	}),
 	getters: {
 		/**
@@ -53,6 +55,7 @@ export const useContactStore = defineStore("contacts", {
 			// while this one's list was on its way let it land afterwards,
 			// under the other mailbox's name.
 			const request = ++latestContacts;
+			this.askedFor = mailboxId;
 			const response = await api.listContacts(mailboxId);
 			if (request !== latestContacts) return;
 			this.contacts = response.data;
@@ -81,8 +84,8 @@ export const useContactStore = defineStore("contacts", {
 		 * that one is dropped; its failing takes nothing from the change.
 		 */
 		settle(mailboxId: string, change: (contacts: Contact[]) => Contact[]) {
-			if (this.loadedFor !== mailboxId) return;
-			this.contacts = change(this.contacts);
+			if (this.askedFor !== mailboxId) return;
+			if (this.loadedFor === mailboxId) this.contacts = change(this.contacts);
 			void this.fetchContacts(mailboxId).catch(() => {});
 		},
 	},

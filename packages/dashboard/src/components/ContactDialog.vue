@@ -85,7 +85,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useLocalizedMessage } from "@/composables/useLocalizedMessage";
 import { useToast } from "@/composables/useToast";
@@ -96,7 +96,8 @@ import { calledName } from "@/utils/contactSearch";
 /** Adds a contact, or with an `id` changes or deletes that one. */
 const props = defineProps<{
 	mailboxId: string;
-	name: string;
+	/** A sender's is read from their message, so it may be on its way. */
+	name: string | Promise<string>;
 	email: string;
 	id?: number;
 }>();
@@ -106,17 +107,21 @@ const { t } = useI18n();
 const { success: showSuccessToast } = useToast();
 const contactStore = useContactStore();
 
-const nameTyped = ref(props.name);
+const nameTyped = ref(typeof props.name === "string" ? props.name : "");
 const emailTyped = ref(props.email);
 const nameTouched = ref(false);
-// A sender's name is read after the form has opened, and does not replace one
-// being typed.
-watch(
-	() => props.name,
+/** Done when a name on its way is in the field, or will not be. */
+const nameSettled = Promise.resolve(props.name).then(
 	(name) => {
+		// Not over one being typed.
 		if (!nameTouched.value) nameTyped.value = name;
 	},
+	() => {
+		// The field is left to be typed in.
+	},
 );
+/** How long saving waits for that name; longer reads as a dead button. */
+const NAME_WAIT_MS = 3000;
 
 const isBusy = ref(false);
 const error = useLocalizedMessage();
@@ -125,7 +130,12 @@ const nameField = ref<HTMLInputElement | null>(null);
 const errorLine = ref<HTMLElement | null>(null);
 
 const openedFrom = document.activeElement as HTMLElement | null;
+// aria-modal keeps nobody in: Shift+Tab went to the rows under the overlay,
+// where Enter on another contact's pencil put that contact's id on what was
+// typed here, and Save wrote it over them.
+const page = document.getElementById("app");
 onMounted(() => {
+	page?.toggleAttribute("inert", true);
 	// To the name when there is one to be typed. An existing contact opens
 	// without a phone's keyboard over its buttons.
 	(props.id === undefined ? nameField.value : box.value)?.focus();
@@ -134,13 +144,17 @@ onMounted(() => {
 const close = () => emit("close");
 
 // Heard anywhere, since a tap beside a field leaves the focus on nothing in
-// here. Not the Escape that ends an input method's composing.
+// here. Not the Escape that ends an input method's composing, which Safari
+// marks only by 229.
 const onEscape = (event: KeyboardEvent) => {
-	if (event.key === "Escape" && !event.isComposing) close();
+	if (event.isComposing || event.keyCode === 229) return;
+	if (event.key === "Escape") close();
 };
 document.addEventListener("keydown", onEscape);
 onBeforeUnmount(() => {
 	document.removeEventListener("keydown", onEscape);
+	// Before the focus goes back: nothing in there can take it until then.
+	page?.toggleAttribute("inert", false);
 	openedFrom?.focus?.();
 });
 
@@ -159,6 +173,14 @@ async function attempt(work: () => Promise<void>, done: () => string) {
 			status === 400
 				? t("contacts.invalidAddress")
 				: translateApiError(data?.error, t("compose.unexpectedError"));
+		// Somebody was changed on another device, and the list behind this
+		// form is from before.
+		if (
+			(status === 404 || status === 409) &&
+			contactStore.loadedFor === props.mailboxId
+		) {
+			contactStore.fetchContacts(props.mailboxId).catch(() => {});
+		}
 		await nextTick();
 		errorLine.value?.scrollIntoView?.({ block: "nearest" });
 	} finally {
@@ -168,19 +190,29 @@ async function attempt(work: () => Promise<void>, done: () => string) {
 
 const save = () =>
 	attempt(
-		() =>
-			contactStore.saveContact(
+		async () => {
+			if (!nameTouched.value) {
+				await Promise.race([
+					nameSettled,
+					new Promise((done) => setTimeout(done, NAME_WAIT_MS)),
+				]);
+			}
+			await contactStore.saveContact(
 				props.mailboxId,
 				{ name: nameTyped.value.trim(), email: emailTyped.value.trim() },
 				props.id,
-			),
+			);
+		},
 		() => t("contacts.saved"),
 	);
 
 const remove = () => {
 	const { id } = props;
 	if (id === undefined) return;
-	const name = calledName(props);
+	const name = calledName({
+		name: typeof props.name === "string" ? props.name : null,
+		email: props.email,
+	});
 	if (!confirm(t("contacts.confirmDelete", { name }))) return;
 	void attempt(
 		() => contactStore.deleteContact(props.mailboxId, id),

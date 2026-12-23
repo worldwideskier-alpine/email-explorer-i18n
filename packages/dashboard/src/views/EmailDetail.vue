@@ -188,13 +188,6 @@
         :grows="scrollsWhole"
       />
     </div>
-    <ContactDialog
-      v-if="newContact"
-      :mailbox-id="mailboxId"
-      :name="newContact.name"
-      :email="newContact.email"
-      @close="newContact = null"
-    />
     <div v-if="visibleAttachments.length > 0" ref="attachmentsBox" tabindex="-1" class="p-6 sm:p-8 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-900/30">
       <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5 flex items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -250,6 +243,16 @@
       {{ t("emailDetail.notFoundBackToList") }}
     </button>
   </div>
+
+  <!-- Beside the message and not in it: a session that ends takes the message
+       off the screen, and would take what is typed here with it. -->
+  <ContactDialog
+    v-if="newContact"
+    :mailbox-id="mailboxId"
+    :name="newContact.name"
+    :email="newContact.email"
+    @close="newContact = null"
+  />
 </template>
 
 <script setup lang="ts">
@@ -300,19 +303,16 @@ const canAddSender = computed(() => {
 	);
 });
 
-/** The sender being added, with the name they wrote once it is known. */
-const newContact = ref<{ name: string; email: string } | null>(null);
+/** The sender being added, with the name they wrote, which is on its way. */
+const newContact = ref<{ name: Promise<string>; email: string } | null>(null);
 
-const addSender = async () => {
+const addSender = () => {
 	if (!email.value) return;
-	newContact.value = { name: "", email: email.value.sender };
-	const asked = newContact.value;
-	try {
-		const { data } = await api.getSenderName(mailboxId.value, email.value.id);
-		asked.name = data.name;
-	} catch {
-		// The form is open with the name left to be typed.
-	}
+	const { id, sender } = email.value;
+	newContact.value = {
+		name: api.getSenderName(mailboxId.value, id).then(({ data }) => data.name),
+		email: sender,
+	};
 };
 
 const isMoveMenuOpen = ref(false);
