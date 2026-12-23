@@ -643,15 +643,24 @@ describe("the count of messages never judged", () => {
 	});
 
 	it("leaves the mailbox opening when its object has no such method, as one from before a deploy", async () => {
-		// An own property is one a call from outside refuses, as it refuses a
-		// method the object's code does not have.
+		// Nothing to call where the method was, taken off the class rather than
+		// covered by an own property: that had the pool refuse the property
+		// itself, a promise the call picks up only at its turn, and when that
+		// came late the run failed on an unhandled rejection with every test
+		// passed (10 of 151 times, and a deploy on 2026-12-23).
+		let theirs: PropertyDescriptor | undefined;
 		await runInDurableObject(mailbox(), (instance) => {
-			(instance as unknown as { leftUnjudged?: unknown }).leftUnjudged = null;
+			const methods = Object.getPrototypeOf(instance);
+			theirs = Object.getOwnPropertyDescriptor(methods, "leftUnjudged");
+			Object.defineProperty(methods, "leftUnjudged", {
+				...theirs,
+				value: null,
+			});
 		});
 		try {
 			await expect(
 				(async () => await mailbox().leftUnjudged(mailboxId))(),
-			).rejects.toThrow();
+			).rejects.toThrow("is not a function");
 			const res = await authenticatedFetch(url);
 			expect(res.status).toBe(200);
 			expect(
@@ -660,7 +669,11 @@ describe("the count of messages never judged", () => {
 			).toBeNull();
 		} finally {
 			await runInDurableObject(mailbox(), (instance) => {
-				delete (instance as unknown as { leftUnjudged?: unknown }).leftUnjudged;
+				Object.defineProperty(
+					Object.getPrototypeOf(instance),
+					"leftUnjudged",
+					theirs as PropertyDescriptor,
+				);
 			});
 		}
 	});
