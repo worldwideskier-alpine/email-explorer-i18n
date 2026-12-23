@@ -1,7 +1,7 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 shadow-xl rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-700">
-    <div class="px-6 py-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 flex items-center justify-between">
-      <h1 class="text-2xl font-bold text-gray-900 dark:text-white capitalize">{{ folderName }}</h1>
+  <div class="bg-white dark:bg-gray-800 max-sm:min-h-full sm:shadow-xl sm:rounded-2xl overflow-hidden sm:border border-gray-200 dark:border-gray-700">
+    <div class="px-4 sm:px-6 py-1 sm:py-5 border-b border-gray-200 dark:border-gray-700 bg-gradient-to-r from-gray-50 to-white dark:from-gray-800 dark:to-gray-800/50 flex items-center justify-between">
+      <h1 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white capitalize">{{ folderName }}</h1>
       <button
         @click="handleRefresh"
         :disabled="isRefreshing"
@@ -30,7 +30,7 @@
         >
         <a
           :href="href"
-          class="block px-6 py-3"
+          class="block px-4 sm:px-6 pt-0.5 pb-2 sm:py-3"
           @click="handleRowClick($event, email, navigate)"
         >
           <!-- The sender beside the date or the buttons, and the subject on
@@ -38,7 +38,9 @@
                buttons it was cut off at nine or ten characters on a phone.
                The first line is as tall as the buttons whether they are shown
                or not (min-h-9), and the subject's width does not depend on
-               them, so hovering over a row moves nothing. -->
+               them, so hovering over a row moves nothing. That height is
+               also all the room the sender needs above and below, so on a
+               phone the row adds next to none of its own. -->
           <div class="flex items-center justify-between gap-4 min-h-9">
             <div class="flex items-center gap-2 min-w-0 flex-1">
               <div v-if="!email.read" class="w-2 h-2 bg-indigo-600 dark:bg-indigo-400 rounded-full flex-shrink-0"></div>

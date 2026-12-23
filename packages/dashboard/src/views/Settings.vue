@@ -1,5 +1,5 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 shadow-md rounded-lg p-6">
+  <div class="bg-white dark:bg-gray-800 shadow-md rounded-lg p-6 max-sm:m-4">
     <h1 class="text-xl font-semibold text-gray-900 dark:text-white mb-6">{{ t("settings.title") }}</h1>
     <!-- Shown once this screen's own request for the mailbox has answered,
          and not before: the same mailbox from an earlier visit is still in

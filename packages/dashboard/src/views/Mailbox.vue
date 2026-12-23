@@ -3,7 +3,12 @@
     <Sidebar />
     <div class="flex-1 flex flex-col min-w-0">
       <Header />
-      <main class="flex-1 overflow-y-auto p-4 min-w-0">
+      <!-- No margin below sm: on a phone the screens that are one card --
+           the list, the search, a message, its source, the contacts -- go
+           from edge to edge, with no frame, and as far down as the page. The
+           grey round them took 34 of 448px and told nothing apart. Settings
+           keeps a margin of its own. edgeToEdge.test.ts. -->
+      <main class="flex-1 overflow-y-auto sm:p-4 min-w-0">
         <!-- A fresh screen for every path. The screens read their message,
              folder or mailbox when first shown, and the router reuses a
              screen when only the path's ids change: a notification for
