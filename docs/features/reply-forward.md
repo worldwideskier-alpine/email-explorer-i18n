@@ -124,6 +124,9 @@ The compose window includes a rich text editor that lets you:
   included
 - Both HTML and plain text versions are sent automatically
 - **Send as plain text** sends the message as text only
+- In the text version of a new message, the line above your signature is `-- `,
+  the mark mail programs know a signature by; above a quote or a forwarded
+  message it stays a drawn line, since some would drop what follows the mark
 
 **Learn More**: See the [Rich Text Editor Guide](./rich-text-editor.md) for detailed formatting instructions.
 

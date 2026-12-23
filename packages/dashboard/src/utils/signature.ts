@@ -28,3 +28,54 @@ export function signatureBlock(signature?: SignatureSettings): string {
 	}
 	return OWN_LINE.test(content) ? content : `<hr>${content}`;
 }
+
+/**
+ * A message as plain text, with `-- ` above the signature in place of the
+ * drawn line when nothing follows it.
+ *
+ * Two hyphens and a space, alone on a line, is how mail has long marked a
+ * signature (RFC 3676, 4.3). Clients act on it: Thunderbird greys what comes
+ * after and leaves it out of the quote when somebody replies. That is also
+ * why a reply or a forward keeps the drawn line: the signature stands above
+ * the original there, which would be taken for part of it and dropped.
+ *
+ * Asked of the text rather than of what is being written, so a message
+ * resumed from a draft is read as it was the first time. A lone `--` is this
+ * line after a draft: the space at its end does not come through HTML.
+ */
+export function toPlainText(
+	html: string,
+	signature?: SignatureSettings,
+): string {
+	const text = htmlToPlainText(html);
+	const own = htmlToPlainText(signatureBlock(signature)).replace(
+		/^-{40}\n+/,
+		"",
+	);
+	if (!own || !text.endsWith(own)) return text;
+	const above = text.slice(0, -own.length);
+	const line = /(?:^|\n)(-{40}|--)\n+$/.exec(above);
+	if (!line) return text;
+	const start = above.lastIndexOf(line[1] as string);
+	return `${above.slice(0, start)}-- \n${own}`;
+}
+
+/** A message that opens on a blank line, left there to write on. */
+const BLANK_TOP = /^\s*(?:<br\b|<p\b[^>]*>\s*(?:<br\b|<\/p>))/i;
+
+/**
+ * The same, to go on writing in.
+ *
+ * The conversion drops the blank lines a message opens with, which is right
+ * for one that is finished and wrong here: the signature, the quote or the
+ * forwarded message was then on line one, with nowhere to write above it.
+ */
+export function toPlainTextDraft(
+	html: string,
+	signature?: SignatureSettings,
+): string {
+	const text = toPlainText(html, signature);
+	return text && (BLANK_TOP.test(html) || text.startsWith(">"))
+		? `\n\n${text}`
+		: text;
+}

@@ -260,7 +260,11 @@ import {
 	withContentIds,
 } from "@/utils/inlineImages";
 import { plainTextToParagraphs, toQuotableHtml } from "@/utils/quotedBody";
-import { signatureBlock } from "@/utils/signature";
+import {
+	signatureBlock,
+	toPlainText,
+	toPlainTextDraft,
+} from "@/utils/signature";
 import { forwardSubject, replySubject } from "@/utils/subjectPrefix";
 import RecipientField from "./RecipientField.vue";
 import RichTextEditor from "./RichTextEditor.vue";
@@ -702,11 +706,10 @@ watch(isComposeModalOpen, (isOpen) => {
 watch(isPlainText, (usePlainText) => {
 	if (usePlainText) {
 		htmlBeforePlainText.value = body.value;
-		const text = htmlToPlainText(body.value);
-		// The conversion trims leading blank lines, which is right for the
-		// text/plain part of a finished message but wrong here: on a reply the
-		// quote would then start on line one, with nowhere to write above it.
-		plainBody.value = text.startsWith(">") ? `\n\n${text}` : text;
+		plainBody.value = toPlainTextDraft(
+			body.value,
+			currentMailbox.value?.settings?.signature,
+		);
 		generatedPlainText.value = plainBody.value;
 		return;
 	}
@@ -846,7 +849,10 @@ const send = async () => {
 					from: currentMailbox.value.email,
 					subject: subject.value,
 					html,
-					text: htmlToPlainText(body.value),
+					text: toPlainText(
+						body.value,
+						currentMailbox.value.settings?.signature,
+					),
 				};
 
 		// Use appropriate API endpoint based on mode
