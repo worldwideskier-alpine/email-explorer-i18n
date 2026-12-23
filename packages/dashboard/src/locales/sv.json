@@ -215,7 +215,7 @@
 		"restoreRunning": "Återställer...",
 		"restoreProgress": "{done} / {total}",
 		"restoreDone": "Återställde {imported}, fanns redan {skipped}, misslyckades {failed}.",
-		"restoreContactsDone": "Kontakter: återställde {added}, fanns redan {skipped}, misslyckades {failed}.",
+		"restoreContactsDone": "Kontakter: {added} återställda, {skipped} fanns redan, {failed} misslyckades.",
 		"restoreFailed": "Arkivet kunde inte läsas.",
 		"autoBackupTitle": "Automatisk säkerhetskopiering",
 		"autoBackupDescription": "Sparar hela brevlådan som mbox med det intervall du väljer. Utöver antalet raderas de äldsta.",

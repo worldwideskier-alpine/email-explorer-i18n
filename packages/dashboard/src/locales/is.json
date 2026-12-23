@@ -215,7 +215,7 @@
 		"restoreRunning": "Endurheimti...",
 		"restoreProgress": "{done} / {total}",
 		"restoreDone": "Endurheimt {imported}, þegar til {skipped}, mistókst {failed}.",
-		"restoreContactsDone": "Tengiliðir: endurheimt {added}, þegar til {skipped}, mistókst {failed}.",
+		"restoreContactsDone": "Tengiliðir: endurheimtir {added}, þegar til {skipped}, mistókst {failed}.",
 		"restoreFailed": "Ekki tókst að lesa afritið.",
 		"autoBackupTitle": "Sjálfvirkt afrit",
 		"autoBackupDescription": "Vistar allt pósthólfið sem mbox með völdu millibili. Umfram fjöldann eyðast þau elstu.",

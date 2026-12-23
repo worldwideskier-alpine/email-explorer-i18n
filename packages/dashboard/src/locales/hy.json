@@ -215,7 +215,7 @@
 		"restoreRunning": "Վերականգնվում է...",
 		"restoreProgress": "{done} / {total}",
 		"restoreDone": "Վերականգնվեց {imported}, արդեն կար {skipped}, ձախողվեց {failed}։",
-		"restoreContactsDone": "Կոնտակտներ: վերականգնվեց {added}, արդեն կար {skipped}, ձախողվեց {failed}։",
+		"restoreContactsDone": "Կոնտակտներ՝ վերականգնվեց {added}, արդեն կար {skipped}, ձախողվեց {failed}։",
 		"restoreFailed": "Չհաջողվեց կարդալ արխիվը։",
 		"autoBackupTitle": "Ինքնաշխատ պահուստավորում",
 		"autoBackupDescription": "Ձեր ընտրած պարբերականությամբ պահում է ամբողջ փոստարկղը որպես mbox։ Պահվող քանակից ավելին՝ ամենահինից ջնջվում է։",

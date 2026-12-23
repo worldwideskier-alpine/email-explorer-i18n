@@ -527,7 +527,8 @@ export async function stepMailboxBackup(
 	}
 
 	// First in the archive, and written only where it begins: a slice that
-	// carries on has them behind it already. Not read, they fail the backup
+	// carries on has them behind it already -- all but one paused by the code
+	// from before contacts were written, whose one night goes without. Not read, they fail the backup
 	// as anything else not read does -- an archive quietly without them would
 	// pass for a whole one.
 	const contacts = carried

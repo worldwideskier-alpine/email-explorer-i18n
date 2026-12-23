@@ -105,6 +105,33 @@ describe("the contacts in an archive", () => {
 		const cut = whole.slice(0, whole.indexOf("text/vcard") + 20);
 		expect(readMbox(enc(cut)).contacts).toEqual([{ name: "", email: "" }]);
 	});
+
+	it("says so when the file was cut short among them, and keeps the rest", () => {
+		const three = [1, 2, 3].map((n) => ({
+			name: `Ann ${n}`,
+			email: `ann${n}@example.com`,
+		}));
+		const whole = dec(entryOf(three));
+		const from = whole.indexOf("base64\r\n\r\n") + 10;
+		const to = whole.lastIndexOf("--");
+		let kept = 0;
+		for (let at = from; at < to; at++) {
+			const { contacts } = readMbox(enc(whole.slice(0, at)));
+			const read = contacts.slice(0, -1);
+			expect(contacts.at(-1), `cut at ${at}`).toEqual({ name: "", email: "" });
+			expect(read, `cut at ${at}`).toEqual(three.slice(0, read.length));
+			// Never fewer for a file cut later, wherever the cut falls.
+			expect(read.length, `cut at ${at}`).toBeGreaterThanOrEqual(kept);
+			kept = read.length;
+		}
+		expect(kept).toBe(3);
+	});
+
+	it("reads a file whose line endings another program changed", () => {
+		const contacts = [{ name: "Ann", email: "ann@example.com" }];
+		const file = enc(dec(entryOf(contacts)).replaceAll("\r\n", "\n"));
+		expect(readMbox(file).contacts).toEqual(contacts);
+	});
 });
 
 describe("a message that says it is somebody's contacts", () => {

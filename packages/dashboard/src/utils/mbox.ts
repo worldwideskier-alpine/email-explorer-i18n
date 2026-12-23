@@ -200,20 +200,23 @@ function hasContent(bytes: Uint8Array): boolean {
  * vCard file attached (renderContactsEntry, worker/src/mbox.ts). It is read
  * as that writer writes it and is no reader for anybody else's.
  *
- * An entry that says it holds contacts and gives none, or a card without an
- * address, is not nothing: it is one contact with an empty address, which the
- * Worker refuses, so that the restore counts it as failed.
+ * An entry that gives no contact, or was cut short before its end, is not
+ * nothing: it is one more contact, with an empty address, which the Worker
+ * refuses, so that the restore counts it as failed.
  */
 function parseContacts(bytes: Uint8Array): MboxContact[] {
 	const unreadable = { name: "", email: "" };
 	const part =
-		/^Content-Type: text\/vcard[\s\S]*?\r?\n\r?\n([A-Za-z0-9+/=\r\n]*)/m;
-	const base64 = part.exec(decoder.decode(bytes))?.[1] ?? "";
+		/^Content-Type: text\/vcard[\s\S]*?\r?\n\r?\n([A-Za-z0-9+/=\r\n]*)(--\S*\w--(?=\r?$))?/m;
+	const [, lines = "", end] = part.exec(decoder.decode(bytes)) ?? [];
+	const base64 = lines.replace(/[\r\n]+/g, "");
 	let vcf: string;
 	try {
 		vcf = decoder.decode(
-			Uint8Array.from(atob(base64.replace(/[\r\n]+/g, "")), (ch) =>
-				ch.charCodeAt(0),
+			// Whole groups of four: a cut may fall inside one.
+			Uint8Array.from(
+				atob(base64.slice(0, base64.length - (base64.length % 4))),
+				(ch) => ch.charCodeAt(0),
 			),
 		);
 	} catch {
@@ -238,7 +241,7 @@ function parseContacts(bytes: Uint8Array): MboxContact[] {
 			contacts.push(card);
 		}
 	}
-	return contacts.length > 0 ? contacts : [unreadable];
+	return end && contacts.length > 0 ? contacts : [...contacts, unreadable];
 }
 
 /**

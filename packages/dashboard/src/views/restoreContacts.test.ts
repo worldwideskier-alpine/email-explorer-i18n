@@ -172,6 +172,26 @@ describe("restoring an archive with contacts in it", () => {
 		expect(importEmail).toHaveBeenCalledOnce();
 	});
 
+	it("counts them in how far it has got", async () => {
+		let answer = () => {};
+		createContact.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = () => resolve({ data: {} });
+				}),
+		);
+		await restore(
+			contactsEntry(["Ann", "ann@example.com"], ["Bob", "bob@example.com"]) +
+				MESSAGE,
+		);
+		expect(host.textContent).toContain("0 / 3");
+		answer();
+		await settle();
+		expect(host.textContent).toContain("1 / 3");
+		answer();
+		await settle();
+	});
+
 	it("loads the list again, for the screens that offer it", async () => {
 		await restore(contactsEntry(["Ann", "ann@example.com"]));
 		expect(listContacts).toHaveBeenCalledWith("m@example.com");
