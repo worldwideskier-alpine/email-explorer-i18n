@@ -215,6 +215,7 @@ describe("an export while mail is being deleted", () => {
 				return {
 					listEmailIdsByDate: () => stub.listEmailIdsByDate(),
 					getFolders: () => stub.getFolders(),
+					getContacts: () => stub.getContacts(),
 					getEmail: async (id: string) =>
 						gone.has(id) ? null : stub.getEmail(id),
 				};

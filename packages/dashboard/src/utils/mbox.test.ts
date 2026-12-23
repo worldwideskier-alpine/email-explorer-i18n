@@ -247,8 +247,8 @@ describe("how the restore screen reads the file", () => {
 
 	it("reads it as bytes, never as text", () => {
 		expect(settings).toBeTruthy();
-		expect(settings).toContain(
-			"parseMbox(new Uint8Array(await file.arrayBuffer()))",
+		expect(settings).toMatch(
+			/readMbox\(\s*new Uint8Array\(await file\.arrayBuffer\(\)\),?\s*\)/,
 		);
 		expect(settings).not.toContain("await file.text()");
 	});

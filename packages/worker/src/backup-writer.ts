@@ -19,7 +19,8 @@ import { backupKey, backupKeyPrefix, keysToRotate } from "./auto-backup";
 import type { TimeLimits } from "./deadline";
 import { limitedBy } from "./deadline";
 import type { MailboxDO } from "./durableObject";
-import { renderMboxEntry } from "./mbox";
+import type { ExportedContact } from "./mbox";
+import { renderContactsEntry, renderMboxEntry } from "./mbox";
 import { getBytes, retrying } from "./r2-retry";
 import type { Env } from "./types";
 
@@ -240,6 +241,7 @@ export type MailboxSource = Pick<
 	MailboxDO,
 	| "listEmailIdsByDate"
 	| "getFolders"
+	| "getContacts"
 	| "getEmailsByIds"
 	| "listSpamEmailDates"
 	| "deleteEmailsIn"
@@ -524,6 +526,21 @@ export async function stepMailboxBackup(
 		folderNames.set(String(folder.id), String(folder.name));
 	}
 
+	// First in the archive, and written only where it begins: a slice that
+	// carries on has them behind it already. Not read, they fail the backup
+	// as anything else not read does -- an archive quietly without them would
+	// pass for a whole one.
+	const contacts = carried
+		? null
+		: renderContactsEntry(
+				mailboxId,
+				(await bounded(
+					stub.getContacts(),
+					"listing contacts",
+				)) as unknown as ExportedContact[],
+				now,
+			);
+
 	const key = carried?.carry.key ?? backupKey(mailboxId, now);
 	// Each call of the upload is made again when R2 says to (r2-retry.ts): on
 	// 2026-10-17 one part refused with "Please try again. (10001)" lost the
@@ -546,6 +563,7 @@ export async function stepMailboxBackup(
 			);
 	const buffer = new PartBuffer();
 	if (carried) buffer.add(carried.leftover);
+	if (contacts) buffer.add(contacts);
 	const parts: R2UploadedPart[] = carried?.carry.parts ?? [];
 	const sendPart = (bytes: Uint8Array) => {
 		const number = parts.length + 1;
@@ -555,7 +573,7 @@ export async function stepMailboxBackup(
 		);
 	};
 	let messages = carried?.carry.messages ?? 0;
-	let bytes = carried?.carry.bytes ?? 0;
+	let bytes = carried?.carry.bytes ?? contacts?.byteLength ?? 0;
 	let next = carried?.carry.next ?? 0;
 	let sliceBytes = 0;
 	let paused = false;

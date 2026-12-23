@@ -471,7 +471,9 @@ export async function renderMboxEntry(
 	// A received message is never decoded at all.
 	const message = raw ?? encoder.encode(await synthesizeMessage(env, email));
 
-	const separator = `From ${email.sender || "MAILER-DAEMON"} ${mboxDate(email.date)}`;
+	// headerSafe here too: the line after this one is where a reader looks for
+	// what an entry is (renderContactsEntry), and it has to be ours.
+	const separator = `From ${headerSafe(email.sender || "MAILER-DAEMON")} ${mboxDate(email.date)}`;
 	const headers = [
 		`X-Email-Explorer-Id: ${email.id}`,
 		`X-Email-Explorer-Folder: ${headerSafe(folderName ?? email.folder_id ?? "inbox")}`,
@@ -495,4 +497,120 @@ export async function renderMboxEntry(
 		escapeFromLines(message),
 		encoder.encode("\r\n\r\n"),
 	]);
+}
+
+/** A contact as the mailbox keeps it. */
+export interface ExportedContact {
+	name?: string | null;
+	email: string;
+}
+
+/**
+ * The id the contacts' entry carries, the same in every archive. Only a
+ * dashboard from before the entry existed reads it: that one takes the entry
+ * for a message, and with an id it is restored once however often the archive
+ * is read back.
+ */
+const CONTACTS_ENTRY_ID = "c0247ac7-0000-4000-8000-000000000001";
+
+/** A vCard text value: what would end it or split it, escaped. */
+function vcardText(value: string): string {
+	return value
+		.replace(/[\\,;]/g, (ch) => `\\${ch}`)
+		.replace(/\r\n|\r|\n/g, "\\n");
+}
+
+/**
+ * A vCard line, folded as the format asks: no more than 75 bytes, carried on
+ * by a line that begins with a space, and never cut inside a character.
+ */
+function foldedLine(line: string): string {
+	let out = "";
+	let used = 0;
+	for (const ch of line) {
+		const size = utf8Size(ch);
+		if (used + size > 75) {
+			out += "\r\n ";
+			used = 1;
+		}
+		out += ch;
+		used += size;
+	}
+	return out;
+}
+
+function utf8Size(ch: string): number {
+	const code = ch.codePointAt(0) ?? 0;
+	return code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+}
+
+/**
+ * The mailbox's contacts as the archive's first entry, or null when it has
+ * none -- and then the archive is what it was before contacts were in it.
+ *
+ * One message with a vCard file attached, so that the archive stays a plain
+ * mbox: another mail program shows a message whose attachment it can import,
+ * and so can a phone. Inside the archive rather than in a file beside it,
+ * because everything that keeps, counts and deletes archives does so by
+ * object: a second object per night was measured halving how many nights a
+ * mailbox keeps (keysToRotate), and somebody restoring would have two files
+ * to find.
+ *
+ * What says so is the first line after the separator, and nothing else is
+ * asked. In a message's entry that line is always X-Email-Explorer-Id, so
+ * no message -- whose own headers its sender wrote -- can be read as somebody's
+ * contacts.
+ *
+ * The full name goes in N whole, since how it divides is not known here, and
+ * a contact without a name is written under its address: FN may not be empty.
+ */
+export function renderContactsEntry(
+	mailboxId: string,
+	contacts: ExportedContact[],
+	at: Date,
+): Uint8Array | null {
+	if (contacts.length === 0) return null;
+	const encoder = new TextEncoder();
+	const cards = contacts.flatMap(({ name, email }) => {
+		const shown = vcardText(name || email);
+		return [
+			"BEGIN:VCARD",
+			"VERSION:3.0",
+			`N:${shown};;;;`,
+			`FN:${shown}`,
+			`EMAIL;TYPE=INTERNET:${vcardText(email)}`,
+			"END:VCARD",
+		];
+	});
+	const vcf = `${cards.map(foldedLine).join("\r\n")}\r\n`;
+	const address = headerSafe(mailboxId);
+	const boundary = "----=_contacts";
+	return encoder.encode(
+		[
+			`From MAILER-DAEMON ${mboxDate(at.toISOString())}`,
+			"X-Email-Explorer-Contacts: 1",
+			`X-Email-Explorer-Id: ${CONTACTS_ENTRY_ID}`,
+			"X-Email-Explorer-End: 1",
+			`From: ${address}`,
+			`To: ${address}`,
+			`Subject: ${encodeHeader("Contacts / 連絡先")}`,
+			`Date: ${at.toUTCString()}`,
+			"MIME-Version: 1.0",
+			`Content-Type: multipart/mixed; boundary="${boundary}"`,
+			"",
+			`--${boundary}`,
+			'Content-Type: text/plain; charset="utf-8"',
+			"",
+			"The contacts of this mailbox, attached as a vCard file.",
+			`--${boundary}`,
+			'Content-Type: text/vcard; charset="utf-8"',
+			'Content-Disposition: attachment; filename="contacts.vcf"',
+			"Content-Transfer-Encoding: base64",
+			"",
+			base64Lines(encoder.encode(vcf)),
+			`--${boundary}--`,
+			"",
+			"",
+		].join("\r\n"),
+	);
 }

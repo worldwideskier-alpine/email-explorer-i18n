@@ -124,6 +124,7 @@ function nightOfTheHang(hung: string[] = [HUNG]) {
 			return {
 				listEmailIdsByDate: () => stub.listEmailIdsByDate(),
 				getFolders: () => stub.getFolders(),
+				getContacts: () => stub.getContacts(),
 				getEmailsByIds: () => never(),
 			};
 		},
