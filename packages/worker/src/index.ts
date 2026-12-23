@@ -28,7 +28,8 @@ import {
 	recordSenderVerdict,
 	redactMailboxSettings,
 } from "./mailbox-settings";
-import { renderMboxEntry, safeMediaType } from "./mbox";
+import type { ExportedContact } from "./mbox";
+import { renderContactsEntry, renderMboxEntry, safeMediaType } from "./mbox";
 import { plainTextToHtml } from "./plain-text-to-html";
 import { dismissEmailNotification } from "./push-notify";
 import { rewriteJson } from "./r2-json";
@@ -1880,12 +1881,24 @@ class GetMailboxExport extends OpenAPIRoute {
 			folderNames.set(String(folder.id), String(folder.name));
 		}
 
+		// As in the nightly archive: the contacts first, if there are any.
+		let contacts = renderContactsEntry(
+			mailboxId,
+			(await stub.getContacts()) as unknown as ExportedContact[],
+			new Date(),
+		);
+
 		// Streamed one message at a time rather than assembled first: a
 		// mailbox can be far larger than a Worker may hold in memory, and the
 		// download starts immediately instead of after the last message.
 		let index = 0;
 		const body = new ReadableStream({
 			async pull(controller) {
+				if (contacts) {
+					controller.enqueue(contacts);
+					contacts = null;
+					return;
+				}
 				// A message deleted since the ids were listed comes back as
 				// nothing, and is passed over here rather than by returning: a
 				// pull that hands over no chunk is not necessarily followed by

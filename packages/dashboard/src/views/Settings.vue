@@ -210,7 +210,7 @@
       <!-- Backup: the only way to get the mail out of this system -->
       <div class="border-t border-gray-200 dark:border-gray-700 mt-6 pt-6">
         <h2 class="text-lg font-medium text-gray-900 dark:text-white mb-2">{{ t("settings.exportTitle") }}</h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{ t("settings.exportNote") }}</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{ t("settings.exportNote") }} <span class="block">{{ t("settings.contactsIncluded") }}</span></p>
         <button
           type="button"
           @click="exportMailbox"
@@ -227,7 +227,7 @@
         <div class="flex items-center justify-between mb-2">
           <div class="pe-4">
             <h2 class="text-lg font-medium text-gray-900 dark:text-white">{{ t("settings.autoBackupTitle") }}</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("settings.autoBackupDescription") }}</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400">{{ t("settings.autoBackupDescription") }} <span class="block">{{ t("settings.contactsIncluded") }}</span></p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer">
             <input type="checkbox" v-model="autoBackupEnabled" :disabled="autoBackupSaving" class="sr-only peer" />
@@ -326,7 +326,7 @@
            about writing mail into it, and the endpoint now asks the same one. -->
       <div class="border-t border-gray-200 dark:border-gray-700 mt-6 pt-6">
         <h2 class="text-lg font-medium text-gray-900 dark:text-white mb-2">{{ t("settings.restoreTitle") }}</h2>
-        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{ t("settings.restoreNote") }}</p>
+        <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">{{ t("settings.restoreNote") }} <span class="block">{{ t("settings.restoreContactsNote") }}</span></p>
         <div class="flex flex-wrap items-center gap-3">
           <input
             ref="restoreInput"
@@ -349,6 +349,7 @@
           {{ t("settings.restoreProgress", { done: restoreDone, total: restoreTotal }) }}
         </p>
         <p v-if="restoreSummary" class="text-sm text-green-600 dark:text-green-400 mt-3">{{ restoreSummary }}</p>
+        <p v-if="restoreContactsSummary" class="text-sm text-green-600 dark:text-green-400 mt-3">{{ restoreContactsSummary }}</p>
         <p v-if="restoreError" class="text-sm text-red-600 dark:text-red-400 mt-3">{{ restoreError }}</p>
       </div>
 
@@ -442,10 +443,11 @@ import {
 	subscribeToPush,
 	unsubscribeFromPush,
 } from "@/services/push";
+import { useContactStore } from "@/stores/contacts";
 import { useMailboxStore } from "@/stores/mailboxes";
 import { translateApiError } from "@/utils/apiError";
 import { htmlToPlainText } from "@/utils/htmlToPlainText";
-import { parseMbox, toBase64 } from "@/utils/mbox";
+import { type MboxContact, readMbox, toBase64 } from "@/utils/mbox";
 import {
 	isSpamCheckFailing,
 	type SpamCheckHealth,
@@ -457,6 +459,7 @@ import {
 
 const { t } = useI18n();
 const mailboxStore = useMailboxStore();
+const contactStore = useContactStore();
 const { currentMailbox: mailbox } = storeToRefs(mailboxStore);
 const route = useRoute();
 const router = useRouter();
@@ -866,11 +869,13 @@ const restoring = ref(false);
 const restoreDone = ref(0);
 const restoreTotal = ref(0);
 const restoreSummary = useLocalizedMessage();
+const restoreContactsSummary = useLocalizedMessage();
 const restoreError = useLocalizedMessage();
 
 function onRestoreFileChosen(event: Event) {
 	restoreFile.value = (event.target as HTMLInputElement).files?.[0] ?? null;
 	restoreSummary.value = "";
+	restoreContactsSummary.value = "";
 	restoreError.value = "";
 }
 
@@ -890,6 +895,7 @@ async function restoreMailbox() {
 
 	restoring.value = true;
 	restoreSummary.value = "";
+	restoreContactsSummary.value = "";
 	restoreError.value = "";
 	restoreDone.value = 0;
 	restoreTotal.value = 0;
@@ -903,8 +909,13 @@ async function restoreMailbox() {
 		// message that is not -- 8-bit Shift_JIS, EUC-JP -- would arrive here
 		// with U+FFFD where its bytes had been, and go back into the mailbox
 		// that way, permanently.
-		const entries = parseMbox(new Uint8Array(await file.arrayBuffer()));
-		restoreTotal.value = entries.length;
+		const { messages: entries, contacts } = readMbox(
+			new Uint8Array(await file.arrayBuffer()),
+		);
+		restoreTotal.value = entries.length + contacts.length;
+
+		// First, so that a restore cut off among the messages has them back.
+		if (contacts.length > 0) await restoreContacts(mailboxId, contacts);
 
 		let imported = 0;
 		let skipped = 0;
@@ -942,6 +953,33 @@ async function restoreMailbox() {
 		restoreFile.value = null;
 		if (restoreInput.value) restoreInput.value.value = "";
 	}
+}
+
+/**
+ * Adds the archive's contacts that this mailbox does not have. One that is
+ * here stays as it is, whatever the archive says of it: the Worker refuses a
+ * second contact at an address, and that is the whole of what decides.
+ */
+async function restoreContacts(mailboxId: string, contacts: MboxContact[]) {
+	let added = 0;
+	let skipped = 0;
+	let failed = 0;
+	for (const contact of contacts) {
+		try {
+			await api.createContact(mailboxId, contact);
+			added += 1;
+		} catch (e) {
+			const { status } =
+				(e as { response?: { status?: number } }).response ?? {};
+			if (status === 409) skipped += 1;
+			else failed += 1;
+		}
+		restoreDone.value += 1;
+	}
+	restoreContactsSummary.value = () =>
+		t("settings.restoreContactsDone", { added, skipped, failed });
+	// What the compose dialog and the list offer is loaded once per mailbox.
+	if (added > 0) contactStore.settle(mailboxId, (now) => now);
 }
 
 const stripHtml = (html: string): string => htmlToPlainText(html);

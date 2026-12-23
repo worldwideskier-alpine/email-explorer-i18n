@@ -1298,10 +1298,30 @@ are still checked, by the `tsc` that runs before the worker tests.
   on what was typed, and Save wrote it over them. The list ends
   where the dialog's middle or a phone's keyboard does, and the field is
   scrolled up when that leaves too little (`makeRoom`); jsdom lays nothing
-  out, so measure in Chromium. Known: the nightly backup does not hold the
-  contacts, and a person whose name is in kanji is not found by its reading.
+  out, so measure in Chromium. Known: a person whose name is in kanji is not
+  found by its reading.
   `address-book.test.ts`, `addressBook.test.ts`, `recipientField.test.ts`,
   `contactChanges.test.ts`.
+- **The contacts are in the archive, not beside it.** They are its first
+  entry, nightly and downloaded alike: one message with a vCard file attached
+  (`renderContactsEntry`, `mbox.ts`), so the archive is still a plain mbox and
+  another program, or a phone, can import them. With no contacts nothing is
+  added. A file beside each archive was weighed and not done: rotation, the
+  list on the screen and the deletions all go by object, and a second object
+  a night was measured leaving fifteen nights of the thirty asked for
+  (`keysToRotate`). The browser takes an entry for the contacts by the first
+  line after its separator and by nothing else (`readMbox`): that line is the
+  writer's own in every entry, where a header further down is the sender's,
+  so no message can put somebody in the reader's address book -- which is why
+  the separator's sender goes through `headerSafe`. A restore adds who is
+  missing and changes nobody who is here: it posts each to the contacts route
+  and that route's 409 decides. So somebody deleted since comes back, and
+  somebody whose address changed since is there twice, as mail deleted since
+  comes back too. A paused backup carried on does not write them again.
+  Rolled back to, a dashboard from before this restores the entry as one
+  message in the inbox, once, since it carries an id of its own.
+  `contactsInArchive.test.ts`, `contacts-backup.test.ts`,
+  `restoreContacts.test.ts`.
 - **The editor's colour swatches are drawn over the page.** They hung below
   their button inside a wrapper as wide as it, so the five columns shared
   32px and lay over one another, and the editor's `overflow-hidden`, and the
