@@ -154,7 +154,16 @@
 		"noResults": "Tulemusi ei leitud."
 	},
 	"contacts": {
-		"title": "Kontaktid"
+		"title": "Kontaktid",
+		"add": "Lisa",
+		"addTo": "Lisa kontaktidesse",
+		"edit": "Muuda kontakti",
+		"search": "Otsi nime või aadressi järgi",
+		"empty": "Kontakte veel pole. Lisa neid siin või avatud kirjast.",
+		"confirmDelete": "Kas kustutada {name} kontaktidest?",
+		"saved": "Kontakt salvestatud",
+		"deleted": "Kontakt kustutatud",
+		"invalidAddress": "Sellele aadressile ei saa kirja saata. Kontrolli, kuidas see on kirjutatud."
 	},
 	"settings": {
 		"title": "Seaded",
@@ -275,7 +284,9 @@
 		"Token has expired": "Selle lingi kehtivus on lõppenud.",
 		"That is the only way in": "See on sinu ainus sisselogimisaadress, seega ei saa seda eemaldada.",
 		"You don't have access to this mailbox": "Sul pole sellele postkastile juurdepääsu.",
-		"Bot check failed": "Robotikontroll ei läinud läbi. Palun proovi uuesti."
+		"Bot check failed": "Robotikontroll ei läinud läbi. Palun proovi uuesti.",
+		"Contact already exists": "See aadress on juba sinu kontaktides.",
+		"Contact not found": "Seda kontakti enam pole."
 	},
 	"admin": {
 		"title": "Administraatori paneel",

@@ -48,6 +48,11 @@ describe("the custom folders", () => {
 					name: "EmailList",
 					component: { render: () => h("div") },
 				},
+				{
+					path: "/mailbox/:mailboxId/contacts",
+					name: "Contacts",
+					component: { render: () => h("div") },
+				},
 			],
 		});
 		const { i18n } = await import("@/i18n");

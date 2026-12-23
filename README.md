@@ -325,7 +325,7 @@ Email Explorer gives you a private, self-hosted email solution with a user-frien
 - **📁 Folder Organization**: Create custom folders to organize your emails.
 - **📎 Attachment Support**: View and download attachments directly in the browser.
 - **🔍 Search**: Find emails in a mailbox by words in the subject or body, narrowed by sender, recipient, folder or date.
-- **📧 Contacts**: Manage your contacts with an integrated address book.
+- **📧 Contacts**: An address book for each mailbox: search, add and edit contacts, add the sender of a message, and pick recipients from it as you type.
 - **⚡ Serverless Architecture**: Each mailbox is its own Durable Object for optimal performance and isolation.
 
 ## Prerequisites

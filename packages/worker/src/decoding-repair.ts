@@ -29,7 +29,7 @@
  * sender's own is read again each time, which is what the limit bounds.
  */
 
-import PostalMime from "postal-mime";
+import PostalMime, { type Email } from "postal-mime";
 import type { MailboxDO } from "./durableObject";
 import { storedBodyOf, storedSubjectOf } from "./email-ingest";
 import type { Env } from "./types";
@@ -182,6 +182,19 @@ async function subjectFromHeader(
 	env: Env,
 	id: string,
 ): Promise<string | undefined> {
+	const header = await headerOfOriginal(env, id);
+	return header && storedSubjectOf(header);
+}
+
+/**
+ * An original's header block, parsed alone. Undefined when there is no
+ * original, or its header runs past `HEADER_BYTES`. Asks nothing about whose
+ * message it is: the caller has to have.
+ */
+export async function headerOfOriginal(
+	env: Env,
+	id: string,
+): Promise<Email | undefined> {
 	const object = await env.BUCKET.get(`raw/${id}.eml`, {
 		range: { offset: 0, length: HEADER_BYTES },
 	});
@@ -189,7 +202,7 @@ async function subjectFromHeader(
 	const bytes = new Uint8Array(await object.arrayBuffer());
 	const end = headerEnd(bytes);
 	if (end < 0) return undefined;
-	return storedSubjectOf(await PostalMime.parse(bytes.subarray(0, end)));
+	return PostalMime.parse(bytes.subarray(0, end));
 }
 
 /** Where the header block ends, the empty line included, or -1. */

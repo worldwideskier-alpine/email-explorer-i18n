@@ -361,10 +361,28 @@ export default {
 	deleteFolder: (mailboxId: string, id: string) =>
 		apiClient.delete(`/api/v1/mailboxes/${seg(mailboxId)}/folders/${seg(id)}`),
 
-	// Contacts. Only listed here; the Worker's routes for making, changing
-	// and removing one have no screen.
+	// Contacts
 	listContacts: (mailboxId: string) =>
 		apiClient.get(`/api/v1/mailboxes/${seg(mailboxId)}/contacts`),
+	createContact: (
+		mailboxId: string,
+		contact: { name: string; email: string },
+	) => apiClient.post(`/api/v1/mailboxes/${seg(mailboxId)}/contacts`, contact),
+	updateContact: (
+		mailboxId: string,
+		id: number,
+		contact: { name: string; email: string },
+	) =>
+		apiClient.put(
+			`/api/v1/mailboxes/${seg(mailboxId)}/contacts/${id}`,
+			contact,
+		),
+	deleteContact: (mailboxId: string, id: number) =>
+		apiClient.delete(`/api/v1/mailboxes/${seg(mailboxId)}/contacts/${id}`),
+	getSenderName: (mailboxId: string, emailId: string) =>
+		apiClient.get(
+			`/api/v1/mailboxes/${seg(mailboxId)}/emails/${seg(emailId)}/sender-name`,
+		),
 
 	// Search
 	searchEmails: (mailboxId: string, params: any) =>

@@ -154,7 +154,16 @@
 		"noResults": "결과가 없습니다."
 	},
 	"contacts": {
-		"title": "주소록"
+		"title": "주소록",
+		"add": "추가",
+		"addTo": "주소록에 추가",
+		"edit": "연락처 편집",
+		"search": "이름이나 주소로 찾기",
+		"empty": "아직 연락처가 없습니다. 여기서 또는 열어 본 메일에서 추가하세요.",
+		"confirmDelete": "주소록에서 {name}을(를) 삭제하시겠습니까?",
+		"saved": "연락처를 저장했습니다",
+		"deleted": "연락처를 삭제했습니다",
+		"invalidAddress": "이 주소로는 메일을 보낼 수 없습니다. 바르게 입력했는지 확인하세요."
 	},
 	"settings": {
 		"title": "설정",
@@ -275,7 +284,9 @@
 		"Token has expired": "이 링크는 만료되었습니다.",
 		"That is the only way in": "유일한 로그인 주소이므로 삭제할 수 없습니다.",
 		"You don't have access to this mailbox": "이 메일함에 접근할 권한이 없습니다.",
-		"Bot check failed": "봇 확인을 통과하지 못했습니다. 다시 시도해 주세요."
+		"Bot check failed": "봇 확인을 통과하지 못했습니다. 다시 시도해 주세요.",
+		"Contact already exists": "이 주소는 이미 주소록에 있습니다.",
+		"Contact not found": "그 연락처는 더 이상 없습니다."
 	},
 	"admin": {
 		"title": "관리자 패널",

@@ -154,7 +154,16 @@
 		"noResults": "Nessun risultato."
 	},
 	"contacts": {
-		"title": "Contatti"
+		"title": "Contatti",
+		"add": "Aggiungi",
+		"addTo": "Aggiungi ai contatti",
+		"edit": "Modifica contatto",
+		"search": "Cerca per nome o indirizzo",
+		"empty": "Ancora nessun contatto. Aggiungine qui o da un'e-mail aperta.",
+		"confirmDelete": "Eliminare {name} dai contatti?",
+		"saved": "Contatto salvato",
+		"deleted": "Contatto eliminato",
+		"invalidAddress": "Non è possibile inviare e-mail a questo indirizzo. Controlla com'è scritto."
 	},
 	"settings": {
 		"title": "Impostazioni",
@@ -275,7 +284,9 @@
 		"Token has expired": "Questo link è scaduto.",
 		"That is the only way in": "Questo è il tuo unico indirizzo di accesso, quindi non può essere rimosso.",
 		"You don't have access to this mailbox": "Non hai accesso a questa casella di posta.",
-		"Bot check failed": "La verifica anti-bot non è stata superata. Riprova."
+		"Bot check failed": "La verifica anti-bot non è stata superata. Riprova.",
+		"Contact already exists": "Questo indirizzo è già nei tuoi contatti.",
+		"Contact not found": "Quel contatto non esiste più."
 	},
 	"admin": {
 		"title": "Pannello di amministrazione",

@@ -154,7 +154,16 @@
 		"noResults": "Nic nebylo nalezeno."
 	},
 	"contacts": {
-		"title": "Kontakty"
+		"title": "Kontakty",
+		"add": "Přidat",
+		"addTo": "Přidat do kontaktů",
+		"edit": "Upravit kontakt",
+		"search": "Hledat podle jména nebo adresy",
+		"empty": "Zatím žádné kontakty. Přidejte je zde nebo z otevřené zprávy.",
+		"confirmDelete": "Smazat {name} z kontaktů?",
+		"saved": "Kontakt uložen",
+		"deleted": "Kontakt smazán",
+		"invalidAddress": "Na tuto adresu nelze poslat e-mail. Zkontrolujte, jak je napsaná."
 	},
 	"settings": {
 		"title": "Nastavení",
@@ -275,7 +284,9 @@
 		"Token has expired": "Platnost tohoto odkazu vypršela.",
 		"That is the only way in": "Toto je vaše jediná přihlašovací adresa, proto ji nelze odebrat.",
 		"You don't have access to this mailbox": "K této schránce nemáte přístup.",
-		"Bot check failed": "Kontrola proti botům neprošla. Zkuste to prosím znovu."
+		"Bot check failed": "Kontrola proti botům neprošla. Zkuste to prosím znovu.",
+		"Contact already exists": "Tato adresa už v kontaktech je.",
+		"Contact not found": "Tento kontakt už neexistuje."
 	},
 	"admin": {
 		"title": "Panel správce",

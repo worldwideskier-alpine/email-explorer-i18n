@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { splitAddresses, uniqueAddresses } from "./addresses";
+import {
+	addressAt,
+	splitAddresses,
+	uniqueAddresses,
+	withAddressAt,
+} from "./addresses";
 
 describe("an address field split into addresses", () => {
 	it("splits at commas and drops the empty ones", () => {
@@ -44,5 +49,29 @@ describe("addresses made unique", () => {
 		expect(uniqueAddresses(["C@x.org", "d@x.org"], ["c@x.org"])).toEqual([
 			"d@x.org",
 		]);
+	});
+});
+
+describe("the address the caret is in", () => {
+	const list = 'ann@example.org, "a,b"@example.org, ta';
+
+	it("is the entry around it, commas inside quotes and all", () => {
+		expect(addressAt(list, 3)).toBe("ann@example.org");
+		expect(addressAt(list, 20)).toBe('"a,b"@example.org');
+		expect(addressAt(list, list.length)).toBe("ta");
+		expect(addressAt("ann@example.org, ", 17)).toBe("");
+		expect(addressAt("", 0)).toBe("");
+	});
+
+	it("is replaced alone, with a comma after the last", () => {
+		expect(withAddressAt(list, list.length, "tan@example.org")).toEqual({
+			value: 'ann@example.org, "a,b"@example.org, tan@example.org, ',
+			caret: 53,
+		});
+		expect(withAddressAt("an, bob@example.org", 2, "ann@example.org")).toEqual({
+			value: "ann@example.org, bob@example.org",
+			caret: 15,
+		});
+		expect(withAddressAt("", 0, "a@example.org").value).toBe("a@example.org, ");
 	});
 });

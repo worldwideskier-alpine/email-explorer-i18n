@@ -20,26 +20,55 @@ export function splitAddresses(value: string): string[] {
  * `b"@example.com`.
  */
 function commaSeparated(value: string): string[] {
-	const parts: string[] = [];
-	let current = "";
+	return partsOf(value).map(({ start, end }) => value.slice(start, end));
+}
+
+/** Where each part of a comma-separated list begins and ends. */
+function partsOf(value: string): { start: number; end: number }[] {
+	const parts: { start: number; end: number }[] = [];
+	let start = 0;
 	let quoted = false;
 	for (let i = 0; i < value.length; i++) {
 		const ch = value[i];
-		if (quoted && ch === "\\" && i + 1 < value.length) {
-			current += ch + value[++i];
-			continue;
-		}
-		if (ch === '"') quoted = !quoted;
+		if (quoted && ch === "\\") i++;
+		else if (ch === '"') quoted = !quoted;
 		else if (!quoted && ch === ",") {
-			parts.push(current);
-			current = "";
-			continue;
+			parts.push({ start, end: i });
+			start = i + 1;
 		}
-		current += ch;
 	}
-	parts.push(current);
+	parts.push({ start, end: value.length });
 	return parts;
 }
+
+/** The entry of an address field that the caret is in, trimmed. */
+export function addressAt(value: string, caret: number): string {
+	const { start, end } = partAt(value, caret);
+	return value.slice(start, end).trim();
+}
+
+/**
+ * The field with the entry the caret is in replaced by `address`, and where
+ * the caret goes. After the last one a comma follows, so that the next can be
+ * typed or picked at once.
+ */
+export function withAddressAt(
+	value: string,
+	caret: number,
+	address: string,
+): { value: string; caret: number } {
+	const { start, end } = partAt(value, caret);
+	const before = `${value.slice(0, start)}${start > 0 ? " " : ""}${address}`;
+	const after = value.slice(end);
+	return after
+		? { value: before + after, caret: before.length }
+		: { value: `${before}, `, caret: before.length + 2 };
+}
+
+const partAt = (value: string, caret: number) => {
+	const parts = partsOf(value);
+	return parts.find(({ end }) => caret <= end) ?? parts[parts.length - 1];
+};
 
 /**
  * Each address once, the first spelling kept, and none that is in `already`.

@@ -154,7 +154,16 @@
 		"noResults": "Fann ingen treff."
 	},
 	"contacts": {
-		"title": "Kontaktar"
+		"title": "Kontaktar",
+		"add": "Legg til",
+		"addTo": "Legg til i kontaktar",
+		"edit": "Rediger kontakt",
+		"search": "Søk etter namn eller adresse",
+		"empty": "Ingen kontaktar enno. Legg dei til her eller frå ein open e-post.",
+		"confirmDelete": "Vil du slette {name} frå kontaktane dine?",
+		"saved": "Kontakten er lagra",
+		"deleted": "Kontakten er sletta",
+		"invalidAddress": "Det går ikkje an å sende e-post til denne adressa. Sjekk korleis ho er skriven."
 	},
 	"settings": {
 		"title": "Innstillingar",
@@ -275,7 +284,9 @@
 		"Token has expired": "Denne lenkja har gått ut.",
 		"That is the only way in": "Dette er den einaste påloggingsadressa di, så ho kan ikkje fjernast.",
 		"You don't have access to this mailbox": "Du har ikkje tilgang til denne postkassa.",
-		"Bot check failed": "Robotsjekken vart ikkje bestått. Prøv igjen."
+		"Bot check failed": "Robotsjekken vart ikkje bestått. Prøv igjen.",
+		"Contact already exists": "Denne adressa er allereie i kontaktane dine.",
+		"Contact not found": "Den kontakten finst ikkje lenger."
 	},
 	"admin": {
 		"title": "Administratorpanel",

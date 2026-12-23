@@ -154,7 +154,16 @@
 		"noResults": "Rezultatų nerasta."
 	},
 	"contacts": {
-		"title": "Adresatai"
+		"title": "Adresatai",
+		"add": "Pridėti",
+		"addTo": "Pridėti prie adresatų",
+		"edit": "Redaguoti adresatą",
+		"search": "Ieškoti pagal vardą arba adresą",
+		"empty": "Adresatų dar nėra. Pridėkite čia arba iš atidaryto laiško.",
+		"confirmDelete": "Ištrinti {name} iš adresatų?",
+		"saved": "Adresatas įrašytas",
+		"deleted": "Adresatas ištrintas",
+		"invalidAddress": "Šiuo adresu laiško išsiųsti negalima. Patikrinkite, kaip jis parašytas."
 	},
 	"settings": {
 		"title": "Nustatymai",
@@ -275,7 +284,9 @@
 		"Token has expired": "Šios nuorodos galiojimas baigėsi.",
 		"That is the only way in": "Tai vienintelis jūsų prisijungimo adresas, todėl jo pašalinti negalima.",
 		"You don't have access to this mailbox": "Neturite prieigos prie šios pašto dėžutės.",
-		"Bot check failed": "Robotų patikra nepavyko. Bandykite dar kartą."
+		"Bot check failed": "Robotų patikra nepavyko. Bandykite dar kartą.",
+		"Contact already exists": "Šis adresas jau yra tarp jūsų adresatų.",
+		"Contact not found": "Šio adresato nebėra."
 	},
 	"admin": {
 		"title": "Administratoriaus skydelis",

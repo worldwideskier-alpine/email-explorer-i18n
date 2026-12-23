@@ -1268,6 +1268,34 @@ are still checked, by the `tsc` that runs before the worker tests.
   (`composeAttachmentsInReach.test.ts`). jsdom lays nothing out, so those
   tests hold the rules and not the screen: measure in Chromium after
   changing any of it.
+- **The address book is each mailbox's own.** "Contacts", under the folders,
+  lists the people the reader put there themselves; nobody is added by
+  writing or being written to. A row starts a message to that person, the
+  pencil opens the form that changes or deletes them, and an open message
+  offers its sender -- not from spam, where nothing should suggest somebody
+  to write to, and not until the contacts have loaded, or it would be offered
+  for somebody who is in them. Ingest keeps a sender's address and not their
+  name, so the name is read from the original's header when that form is
+  opened (`GetSenderName`, `sender-name.ts`) and shown before it is saved: it
+  is the sender's own text, so controls and the marks that turn text round
+  are taken out of it. The Worker keeps a contact's address as every other
+  address here, trimmed and lowercased, takes only one mail can be sent to,
+  and compares without case, since contacts from before may have capitals.
+  To, Cc and Bcc offer the contacts (`RecipientField.vue`). They are text
+  fields and not `type="email"`, which tells a script nothing of where the
+  caret is and refuses the comma a pick leaves for the next address (both
+  measured in Chromium); what is typed is held to what `type="email"` takes
+  by asking a detached one. Three things a rewrite could undo, each a mail to
+  the wrong person or one gone early: Enter picks only the contact that is
+  marked, and none is marked beside a whole address (`ann@example.co` begins
+  `ann@example.com`); a pick replaces the entry the caret is in and no other;
+  and Enter just after a pick, or held down, does not send. The list ends
+  where the dialog's middle or a phone's keyboard does, and the field is
+  scrolled up when that leaves too little (`makeRoom`); jsdom lays nothing
+  out, so measure in Chromium. Known: the nightly backup does not hold the
+  contacts, and a person whose name is in kanji is not found by its reading.
+  `address-book.test.ts`, `addressBook.test.ts`, `recipientField.test.ts`,
+  `contactChanges.test.ts`.
 - **The editor's colour swatches are drawn over the page.** They hung below
   their button inside a wrapper as wide as it, so the five columns shared
   32px and lay over one another, and the editor's `overflow-hidden`, and the

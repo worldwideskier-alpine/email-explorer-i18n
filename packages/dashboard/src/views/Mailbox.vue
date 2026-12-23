@@ -30,9 +30,11 @@ import { useRoute } from "vue-router";
 import ComposeEmail from "@/components/ComposeEmail.vue";
 import Header from "@/components/Header.vue";
 import Sidebar from "@/components/Sidebar.vue";
+import { useContactStore } from "@/stores/contacts";
 import { useMailboxStore } from "@/stores/mailboxes";
 
 const mailboxStore = useMailboxStore();
+const contactStore = useContactStore();
 const route = useRoute();
 
 // Whenever the mailbox in the path changes, not only when this frame is first
@@ -42,7 +44,13 @@ const route = useRoute();
 watch(
 	() => route.params.mailboxId as string,
 	(id) => {
-		if (id) mailboxStore.fetchMailbox(id).catch(() => {});
+		if (!id) return;
+		mailboxStore.fetchMailbox(id).catch(() => {});
+		// Before anybody asks, so that an open message knows whether its
+		// sender is a contact and the first tap on "To" has names to offer.
+		// A failure is said on the contacts' own screen, and the composer asks
+		// again each time it opens.
+		contactStore.fetchContacts(id).catch(() => {});
 	},
 	{ immediate: true },
 );

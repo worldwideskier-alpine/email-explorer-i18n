@@ -39,48 +39,28 @@
                 class="text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
               >{{ t("compose.addCcBcc") }}</button>
             </div>
-            <!-- autocomplete="off" on all three: these are other people's
-                 addresses, and a type="email" field with no hint is one the
-                 browser fills with the sender's own saved address -- the
-                 fault already seen on /admin. See autocompleteHints.test.ts. -->
-            <!-- The placeholder stays a literal: vue-i18n reads "@" in a
-                 message as the start of a linked key, so an example address
-                 in the catalogue fails to compile and takes the whole dialog
-                 with it. An address example needs no translating anyway. -->
-            <input
-              type="email"
+            <RecipientField
               id="to"
-              autocomplete="off"
-              multiple
               v-model="to"
-              class="block w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
-              placeholder="recipient@example.com, another@example.com"
+              :contacts="contacts"
               required
             />
             <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ t("compose.recipientsHint") }}</p>
           </div>
           <div v-if="showCcBcc" class="mb-5 flex-shrink-0">
             <label for="cc" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">{{ t("compose.cc") }}</label>
-            <input
-              type="email"
+            <RecipientField
               id="cc"
-              autocomplete="off"
-              multiple
               v-model="cc"
-              class="block w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
-              placeholder="recipient@example.com, another@example.com"
+              :contacts="contacts"
             />
           </div>
           <div v-if="showCcBcc" class="mb-5 flex-shrink-0">
             <label for="bcc" class="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">{{ t("compose.bcc") }}</label>
-            <input
-              type="email"
+            <RecipientField
               id="bcc"
-              autocomplete="off"
-              multiple
               v-model="bcc"
-              class="block w-full bg-gray-50 dark:bg-gray-900/50 border border-gray-300 dark:border-gray-600 rounded-xl shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent dark:focus:ring-indigo-400 text-gray-900 dark:text-gray-100 px-4 py-3 transition-all duration-200"
-              placeholder="recipient@example.com, another@example.com"
+              :contacts="contacts"
             />
             <p class="mt-1.5 text-xs text-gray-500 dark:text-gray-400">{{ t("compose.bccHint") }}</p>
           </div>
@@ -252,6 +232,7 @@ import { useDateFormat } from "@/composables/useDateFormat";
 import { useLocalizedMessage } from "@/composables/useLocalizedMessage";
 import { useToast } from "@/composables/useToast";
 import api from "@/services/api";
+import { useContactStore } from "@/stores/contacts";
 import { useEmailStore } from "@/stores/emails";
 import { useMailboxStore } from "@/stores/mailboxes";
 import { useUIStore } from "@/stores/ui";
@@ -280,6 +261,7 @@ import {
 } from "@/utils/inlineImages";
 import { plainTextToParagraphs, toQuotableHtml } from "@/utils/quotedBody";
 import { forwardSubject, replySubject } from "@/utils/subjectPrefix";
+import RecipientField from "./RecipientField.vue";
 import RichTextEditor from "./RichTextEditor.vue";
 
 const uiStore = useUIStore();
@@ -289,7 +271,16 @@ const mailboxStore = useMailboxStore();
 const { currentMailbox } = storeToRefs(mailboxStore);
 const route = useRoute();
 const { success: showSuccessToast, error: showErrorToast } = useToast();
-const { t } = useI18n();
+const { t, locale } = useI18n();
+
+// Whom the address fields offer: this mailbox's contacts, and nobody while
+// they are another's. A list that would not load leaves fields to type in.
+const contactStore = useContactStore();
+const contacts = computed(() =>
+	contactStore.loadedFor === route.params.mailboxId
+		? contactStore.sorted(locale.value)
+		: [],
+);
 
 const to = ref("");
 const cc = ref("");
@@ -650,6 +641,10 @@ watch(isComposeModalOpen, (isOpen) => {
 	composerGeneration += 1;
 	isReadingAttachments.value = false;
 	if (isOpen) {
+		// Again each time: one may have been added on another device.
+		contactStore
+			.fetchContacts(route.params.mailboxId as string)
+			.catch(() => {});
 		const options = composeOptions.value;
 		const original = options.originalEmail;
 		const sigBlock = getSignatureBlock();
@@ -708,7 +703,7 @@ watch(isComposeModalOpen, (isOpen) => {
 			subject.value = forwardSubject(original.subject);
 			body.value = `<p><br></p>${sigBlock}<div style="border: 1px solid #ddd; padding: 1em; background-color: #f9f9f9; margin: 1em 0;"><p><strong>${t("compose.forwardedMessage")}</strong><br><strong>${t("compose.forwardFrom")}</strong> ${escapeHtml(original.sender)}<br><strong>${t("compose.forwardDate")}</strong> ${escapeHtml(formatFullDate(original.date))}<br><strong>${t("compose.forwardSubject")}</strong> ${escapeHtml(original.subject)}</p>${quotedBody(original)}</div>`;
 		} else {
-			to.value = "";
+			to.value = options.to ?? "";
 			subject.value = "";
 			body.value = sigBlock ? `<br><br>${sigBlock}` : "";
 		}
@@ -753,11 +748,13 @@ const saveDraft = async () => {
 	try {
 		const mailboxId = route.params.mailboxId as string;
 		// A draft keeps the raw text of each address field, unsplit, so a
-		// half-typed address survives a save.
+		// half-typed address survives a save -- less the comma left waiting
+		// for a next one, which the drafts list would show.
+		const asTyped = (list: string) => list.replace(/[\s,]+$/, "");
 		const draftData = {
-			to: to.value,
-			cc: cc.value,
-			bcc: bcc.value,
+			to: asTyped(to.value),
+			cc: asTyped(cc.value),
+			bcc: asTyped(bcc.value),
 			from: currentMailbox.value.email,
 			subject: subject.value,
 			// As HTML either way. Plain text saved as it was came back through

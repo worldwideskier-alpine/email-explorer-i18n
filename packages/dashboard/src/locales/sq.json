@@ -154,7 +154,16 @@
 		"noResults": "Nuk u gjet asnjë rezultat."
 	},
 	"contacts": {
-		"title": "Kontaktet"
+		"title": "Kontaktet",
+		"add": "Shto",
+		"addTo": "Shto te kontaktet",
+		"edit": "Ndrysho kontaktin",
+		"search": "Kërko sipas emrit ose adresës",
+		"empty": "Ende nuk ka kontakte. Shtoni këtu ose nga një mesazh i hapur.",
+		"confirmDelete": "Të fshihet {name} nga kontaktet?",
+		"saved": "Kontakti u ruajt",
+		"deleted": "Kontakti u fshi",
+		"invalidAddress": "Në këtë adresë nuk mund të dërgohet email. Kontrolloni si është shkruar."
 	},
 	"settings": {
 		"title": "Cilësimet",
@@ -275,7 +284,9 @@
 		"Token has expired": "Kjo lidhje ka skaduar.",
 		"That is the only way in": "Kjo është adresa juaj e vetme e hyrjes, prandaj nuk mund të hiqet.",
 		"You don't have access to this mailbox": "Nuk keni qasje në këtë kuti postare.",
-		"Bot check failed": "Kontrolli kundër robotëve nuk kaloi. Provoni përsëri."
+		"Bot check failed": "Kontrolli kundër robotëve nuk kaloi. Provoni përsëri.",
+		"Contact already exists": "Kjo adresë është tashmë te kontaktet tuaja.",
+		"Contact not found": "Ai kontakt nuk ekziston më."
 	},
 	"admin": {
 		"title": "Paneli i administratorit",

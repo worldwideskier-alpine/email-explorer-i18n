@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 
 // The screens, and the forms that live in components/, out of reach of
 // "./*.vue": the sending-key card /admin and /root share, and the compose
-// dialog's recipients. Named rather than globbed: the rest of components/
+// dialog's recipients, and the form for a contact. Named rather than globbed: the rest of components/
 // holds a `<input type="checkbox" ...>` in a comment these patterns would
 // read as a field.
 const views = import.meta.glob(
@@ -20,6 +20,8 @@ const views = import.meta.glob(
 		"./*.vue",
 		"../components/ResendKeyCard.vue",
 		"../components/ComposeEmail.vue",
+		"../components/RecipientField.vue",
+		"../components/ContactDialog.vue",
 	],
 	{
 		query: "?raw",
@@ -78,18 +80,20 @@ describe("address and password fields", () => {
 		expect(hintOf("Admin.vue", "new-password")).toBe("new-password");
 		expect(hintOf("Account.vue", "newEmail")).toBe("off");
 		expect(hintOf("Home.vue", "mailbox-email")).toBe("off");
-		// Recipients are other people. Unhinted, a type="email" field is
-		// filled with the sender's own saved address.
+		// Recipients are other people. Unhinted, an address field is filled
+		// with the sender's own saved address. All three are one component,
+		// a text field that offers the contacts.
+		const composer = views["../components/ComposeEmail.vue"];
 		for (const id of ["to", "cc", "bcc"]) {
-			expect(
-				fields().find(
-					(f) =>
-						f.where.startsWith("../components/ComposeEmail.vue:") &&
-						f.id === id,
-				)?.autocomplete,
-				id,
-			).toBe("off");
+			expect(composer, id).toMatch(new RegExp(`<RecipientField\\s+id="${id}"`));
 		}
+		const recipient = views["../components/RecipientField.vue"];
+		expect(recipient.match(INPUT)).toHaveLength(1);
+		expect(recipient.match(INPUT)?.[0]).toMatch(/\sautocomplete="off"/);
+		// A contact is somebody else too.
+		expect(fields().find((f) => f.id === "contact-email")?.autocomplete).toBe(
+			"off",
+		);
 		// An API key, not a password of yours: offering a saved one here
 		// would put a sign-in password where a Resend key belongs. It is a
 		// SecretInput, which is no password box at all and says

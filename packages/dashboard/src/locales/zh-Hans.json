@@ -154,7 +154,16 @@
 		"noResults": "没有找到结果。"
 	},
 	"contacts": {
-		"title": "联系人"
+		"title": "联系人",
+		"add": "添加",
+		"addTo": "添加到联系人",
+		"edit": "编辑联系人",
+		"search": "按姓名或地址查找",
+		"empty": "还没有联系人。可以在这里添加，也可以从打开的邮件中添加。",
+		"confirmDelete": "要从联系人中删除 {name} 吗？",
+		"saved": "联系人已保存",
+		"deleted": "联系人已删除",
+		"invalidAddress": "无法向此地址发送邮件，请检查写法。"
 	},
 	"settings": {
 		"title": "设置",
@@ -275,7 +284,9 @@
 		"Token has expired": "此链接已过期。",
 		"That is the only way in": "这是你唯一的登录地址，无法删除。",
 		"You don't have access to this mailbox": "你没有访问此邮箱的权限。",
-		"Bot check failed": "未通过人机验证。请重试。"
+		"Bot check failed": "未通过人机验证。请重试。",
+		"Contact already exists": "此地址已在您的联系人中。",
+		"Contact not found": "该联系人已不存在。"
 	},
 	"admin": {
 		"title": "管理面板",

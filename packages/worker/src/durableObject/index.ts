@@ -2912,8 +2912,26 @@ export class MailboxDO extends DurableObject<Env> {
 		return result.results || [];
 	}
 
-	/** Null when the address is already a contact (email is UNIQUE). */
+	/**
+	 * Whether another contact has this address, however it is spelled. The
+	 * column is UNIQUE by its exact text, and contacts from before addresses
+	 * were lowercased keep their capitals.
+	 */
+	#addressTaken(email: string, exceptId = 0): boolean {
+		return (
+			this.ctx.storage.sql
+				.exec(
+					"SELECT 1 FROM contacts WHERE email = ? COLLATE NOCASE AND id <> ? LIMIT 1",
+					email,
+					exceptId,
+				)
+				.toArray().length > 0
+		);
+	}
+
+	/** Null when the address is already a contact. */
 	async createContact(contact: { name?: string; email: string }) {
+		if (this.#addressTaken(contact.email)) return null;
 		try {
 			const result = this.#qb
 				.insert({
@@ -2943,6 +2961,9 @@ export class MailboxDO extends DurableObject<Env> {
 			Object.entries(contact).filter(([, value]) => value !== undefined),
 		);
 		if (Object.keys(given).length > 0) {
+			if (given.email && this.#addressTaken(given.email, id)) {
+				return "taken" as const;
+			}
 			try {
 				this.#qb
 					.update({

@@ -154,7 +154,16 @@
 		"noResults": "Tiada hasil dijumpai."
 	},
 	"contacts": {
-		"title": "Kenalan"
+		"title": "Kenalan",
+		"add": "Tambah",
+		"addTo": "Tambah ke kenalan",
+		"edit": "Edit kenalan",
+		"search": "Cari mengikut nama atau alamat",
+		"empty": "Belum ada kenalan. Tambah di sini atau daripada e-mel yang dibuka.",
+		"confirmDelete": "Padam {name} daripada kenalan anda?",
+		"saved": "Kenalan disimpan",
+		"deleted": "Kenalan dipadam",
+		"invalidAddress": "E-mel tidak dapat dihantar ke alamat ini. Semak cara ia ditulis."
 	},
 	"settings": {
 		"title": "Tetapan",
@@ -275,7 +284,9 @@
 		"Token has expired": "Pautan ini telah tamat tempoh.",
 		"That is the only way in": "Ini satu-satunya alamat log masuk anda, jadi ia tidak boleh dialih keluar.",
 		"You don't have access to this mailbox": "Anda tiada akses kepada peti mel ini.",
-		"Bot check failed": "Semakan bot tidak lulus. Sila cuba lagi."
+		"Bot check failed": "Semakan bot tidak lulus. Sila cuba lagi.",
+		"Contact already exists": "Alamat ini sudah ada dalam kenalan anda.",
+		"Contact not found": "Kenalan itu tidak lagi wujud."
 	},
 	"admin": {
 		"title": "Panel pentadbir",

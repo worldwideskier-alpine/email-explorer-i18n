@@ -154,7 +154,16 @@
 		"noResults": "Keng Resultater fonnt."
 	},
 	"contacts": {
-		"title": "Kontakter"
+		"title": "Kontakter",
+		"add": "Derbäisetzen",
+		"addTo": "Bei d'Kontakter derbäisetzen",
+		"edit": "Kontakt änneren",
+		"search": "No Numm oder Adress sichen",
+		"empty": "Nach keng Kontakter. Setzt se hei oder aus enger oppener E-Mail derbäi.",
+		"confirmDelete": "{name} aus de Kontakter läschen?",
+		"saved": "Kontakt gespäichert",
+		"deleted": "Kontakt geläscht",
+		"invalidAddress": "Op dës Adress ka keng E-Mail geschéckt ginn. Kuckt no, wéi se geschriwwen ass."
 	},
 	"settings": {
 		"title": "Astellungen",
@@ -275,7 +284,9 @@
 		"Token has expired": "Dëse Link ass ofgelaf.",
 		"That is the only way in": "Dëst ass Är eenzeg Umeldadress, dofir kann se net ewechgeholl ginn.",
 		"You don't have access to this mailbox": "Dir hutt keen Zougrëff op dës Mailbox.",
-		"Bot check failed": "De Bot-Test ass net bestanen. Probéiert w.e.g. nach eng Kéier."
+		"Bot check failed": "De Bot-Test ass net bestanen. Probéiert w.e.g. nach eng Kéier.",
+		"Contact already exists": "Dës Adress ass schonn an Äre Kontakter.",
+		"Contact not found": "Dee Kontakt gëtt et net méi."
 	},
 	"admin": {
 		"title": "Administratiounspanel",

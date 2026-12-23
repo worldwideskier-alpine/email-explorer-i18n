@@ -154,7 +154,16 @@
 		"noResults": "結果が見つかりませんでした。"
 	},
 	"contacts": {
-		"title": "連絡先"
+		"title": "連絡先",
+		"add": "追加",
+		"addTo": "連絡先に追加",
+		"edit": "連絡先を編集",
+		"search": "名前かアドレスで探す",
+		"empty": "連絡先はまだありません。ここか、開いたメールから追加できます。",
+		"confirmDelete": "{name} を連絡先から削除しますか？",
+		"saved": "連絡先を保存しました",
+		"deleted": "連絡先を削除しました",
+		"invalidAddress": "このアドレスにはメールを送れません。書き方を確認してください。"
 	},
 	"settings": {
 		"title": "設定",
@@ -275,7 +284,9 @@
 		"Token has expired": "このリンクは有効期限が切れています。",
 		"That is the only way in": "これは唯一のサインイン用アドレスなので、削除できません。",
 		"You don't have access to this mailbox": "このメールボックスにアクセスする権限がありません。",
-		"Bot check failed": "ボット確認が通りませんでした。もう一度お試しください。"
+		"Bot check failed": "ボット確認が通りませんでした。もう一度お試しください。",
+		"Contact already exists": "このアドレスはすでに連絡先にあります。",
+		"Contact not found": "その連絡先はもうありません。"
 	},
 	"admin": {
 		"title": "管理パネル",

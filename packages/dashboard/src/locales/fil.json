@@ -154,7 +154,16 @@
 		"noResults": "Walang nakitang resulta."
 	},
 	"contacts": {
-		"title": "Mga kontak"
+		"title": "Mga kontak",
+		"add": "Idagdag",
+		"addTo": "Idagdag sa mga kontak",
+		"edit": "I-edit ang kontak",
+		"search": "Maghanap ayon sa pangalan o address",
+		"empty": "Wala pang kontak. Magdagdag dito o mula sa nakabukas na email.",
+		"confirmDelete": "Burahin si {name} sa mga kontak?",
+		"saved": "Na-save ang kontak",
+		"deleted": "Nabura ang kontak",
+		"invalidAddress": "Hindi mapapadalhan ng email ang address na ito. Suriin kung paano ito nakasulat."
 	},
 	"settings": {
 		"title": "Mga setting",
@@ -275,7 +284,9 @@
 		"Token has expired": "Nag-expire na ang link na ito.",
 		"That is the only way in": "Ito ang tanging address mo sa pag-sign in, kaya hindi ito maaalis.",
 		"You don't have access to this mailbox": "Wala kang access sa mailbox na ito.",
-		"Bot check failed": "Hindi pumasa ang bot check. Mangyaring subukan muli."
+		"Bot check failed": "Hindi pumasa ang bot check. Mangyaring subukan muli.",
+		"Contact already exists": "Nasa mga kontak mo na ang address na ito.",
+		"Contact not found": "Wala na ang kontak na iyon."
 	},
 	"admin": {
 		"title": "Panel ng administrador",

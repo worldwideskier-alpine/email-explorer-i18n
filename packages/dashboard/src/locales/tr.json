@@ -154,7 +154,16 @@
 		"noResults": "Sonuç bulunamadı."
 	},
 	"contacts": {
-		"title": "Kişiler"
+		"title": "Kişiler",
+		"add": "Ekle",
+		"addTo": "Kişilere ekle",
+		"edit": "Kişiyi düzenle",
+		"search": "Ada veya adrese göre ara",
+		"empty": "Henüz kişi yok. Buradan veya açtığınız bir e-postadan ekleyin.",
+		"confirmDelete": "{name} kişilerinizden silinsin mi?",
+		"saved": "Kişi kaydedildi",
+		"deleted": "Kişi silindi",
+		"invalidAddress": "Bu adrese e-posta gönderilemez. Nasıl yazıldığını kontrol edin."
 	},
 	"settings": {
 		"title": "Ayarlar",
@@ -275,7 +284,9 @@
 		"Token has expired": "Bu bağlantının süresi doldu.",
 		"That is the only way in": "Bu tek oturum açma adresiniz olduğundan kaldırılamaz.",
 		"You don't have access to this mailbox": "Bu posta kutusuna erişiminiz yok.",
-		"Bot check failed": "Bot doğrulaması geçilemedi. Lütfen tekrar deneyin."
+		"Bot check failed": "Bot doğrulaması geçilemedi. Lütfen tekrar deneyin.",
+		"Contact already exists": "Bu adres zaten kişilerinizde var.",
+		"Contact not found": "Bu kişi artık yok."
 	},
 	"admin": {
 		"title": "Yönetim paneli",

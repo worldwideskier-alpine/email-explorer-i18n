@@ -96,6 +96,7 @@ const TABLE: Record<string, Access> = {
 	"GET /api/v1/mailboxes/:mailboxId/search": "holder",
 	"GET /api/v1/mailboxes/:mailboxId/emails/:emailId/attachments/:attachmentId":
 		"holder",
+	"GET /api/v1/mailboxes/:mailboxId/emails/:emailId/sender-name": "holder",
 	"GET /api/v1/mailboxes/:mailboxId/emails/:emailId/source": "holder",
 	"PUT /api/v1/mailboxes/:mailboxId/emails/:emailId/source": "holder",
 };

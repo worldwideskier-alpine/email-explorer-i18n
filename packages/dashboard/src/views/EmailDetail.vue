@@ -149,6 +149,17 @@
           </div>
           <div class="min-w-0">
             <p class="text-base font-semibold text-gray-900 dark:text-gray-100 truncate">{{ email.sender }}</p>
+            <button
+              v-if="canAddSender"
+              type="button"
+              @click="addSender"
+              class="flex items-center gap-1 py-1.5 text-sm font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+            >
+              <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+              </svg>
+              {{ t("contacts.addTo") }}
+            </button>
             <p class="text-sm text-gray-600 dark:text-gray-400 truncate">{{ t("emailDetail.to") }}{{ email.recipient }}</p>
             <p v-if="email.cc" class="text-sm text-gray-600 dark:text-gray-400 truncate">{{ t("emailDetail.cc") }}{{ email.cc }}</p>
             <!-- Only sent mail carries a bcc, and only its sender ever sees
@@ -177,6 +188,13 @@
         :grows="scrollsWhole"
       />
     </div>
+    <ContactDialog
+      v-if="newContact"
+      :mailbox-id="mailboxId"
+      :name="newContact.name"
+      :email="newContact.email"
+      @close="newContact = null"
+    />
     <div v-if="visibleAttachments.length > 0" ref="attachmentsBox" tabindex="-1" class="p-6 sm:p-8 border-t border-gray-200 dark:border-gray-700 flex-shrink-0 bg-gray-50 dark:bg-gray-900/30">
       <h2 class="text-xl font-bold text-gray-900 dark:text-white mb-5 flex items-center gap-2">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -239,10 +257,12 @@ import { storeToRefs } from "pinia";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
+import ContactDialog from "@/components/ContactDialog.vue";
 import EmailIframe from "@/components/EmailIframe.vue";
 import { useDateFormat } from "@/composables/useDateFormat";
 import { useToast } from "@/composables/useToast";
 import api from "@/services/api";
+import { useContactStore } from "@/stores/contacts";
 import { useEmailStore } from "@/stores/emails";
 import { useFolderStore } from "@/stores/folders";
 import { useUIStore } from "@/stores/ui";
@@ -259,6 +279,41 @@ const { folders } = storeToRefs(folderStore);
 const uiStore = useUIStore();
 const route = useRoute();
 const router = useRouter();
+
+const contactStore = useContactStore();
+const mailboxId = computed(() => route.params.mailboxId as string);
+
+/**
+ * Whether the sender can be put in the contacts: not one already there, not
+ * this mailbox itself, and not from the spam folder, where nothing should
+ * suggest that the sender is somebody to write to. Not said until the
+ * contacts are known, or it would be offered for somebody who is in them.
+ */
+const canAddSender = computed(() => {
+	const sender = email.value?.sender;
+	return Boolean(
+		sender &&
+			!["spam", "sent", "draft"].includes(currentFolder.value) &&
+			contactStore.loadedFor === mailboxId.value &&
+			sender.toLowerCase() !== mailboxId.value.toLowerCase() &&
+			!contactStore.withAddress(sender),
+	);
+});
+
+/** The sender being added, with the name they wrote once it is known. */
+const newContact = ref<{ name: string; email: string } | null>(null);
+
+const addSender = async () => {
+	if (!email.value) return;
+	newContact.value = { name: "", email: email.value.sender };
+	const asked = newContact.value;
+	try {
+		const { data } = await api.getSenderName(mailboxId.value, email.value.id);
+		asked.name = data.name;
+	} catch {
+		// The form is open with the name left to be typed.
+	}
+};
 
 const isMoveMenuOpen = ref(false);
 const moveMenu = ref<HTMLElement | null>(null);

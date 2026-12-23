@@ -154,7 +154,16 @@
 		"noResults": "Engar niðurstöður fundust."
 	},
 	"contacts": {
-		"title": "Tengiliðir"
+		"title": "Tengiliðir",
+		"add": "Bæta við",
+		"addTo": "Bæta við tengiliði",
+		"edit": "Breyta tengilið",
+		"search": "Leita eftir nafni eða netfangi",
+		"empty": "Engir tengiliðir enn. Bættu þeim við hér eða úr opnum pósti.",
+		"confirmDelete": "Eyða {name} úr tengiliðum?",
+		"saved": "Tengiliður vistaður",
+		"deleted": "Tengilið eytt",
+		"invalidAddress": "Ekki er hægt að senda póst á þetta netfang. Athugaðu hvernig það er skrifað."
 	},
 	"settings": {
 		"title": "Stillingar",
@@ -275,7 +284,9 @@
 		"Token has expired": "Þessi tengill er útrunninn.",
 		"That is the only way in": "Þetta er eina innskráningarnetfangið þitt og því er ekki hægt að fjarlægja það.",
 		"You don't have access to this mailbox": "Þú hefur ekki aðgang að þessu pósthólfi.",
-		"Bot check failed": "Róbotaprófið stóðst ekki. Reyndu aftur."
+		"Bot check failed": "Róbotaprófið stóðst ekki. Reyndu aftur.",
+		"Contact already exists": "Þetta netfang er þegar í tengiliðunum þínum.",
+		"Contact not found": "Þessi tengiliður er ekki lengur til."
 	},
 	"admin": {
 		"title": "Stjórnborð",

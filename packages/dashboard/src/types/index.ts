@@ -131,7 +131,8 @@ export interface Folder {
 }
 
 export interface Contact {
-	id: string;
-	name: string;
+	id: number;
+	/** Null for one made without a name. */
+	name: string | null;
 	email: string;
 }

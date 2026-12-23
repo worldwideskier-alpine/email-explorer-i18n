@@ -154,7 +154,16 @@
 		"noResults": "Keine Ergebnisse gefunden."
 	},
 	"contacts": {
-		"title": "Kontakte"
+		"title": "Kontakte",
+		"add": "Hinzufügen",
+		"addTo": "Zu Kontakten hinzufügen",
+		"edit": "Kontakt bearbeiten",
+		"search": "Nach Name oder Adresse suchen",
+		"empty": "Noch keine Kontakte. Fügen Sie sie hier oder aus einer geöffneten E-Mail hinzu.",
+		"confirmDelete": "{name} aus den Kontakten löschen?",
+		"saved": "Kontakt gespeichert",
+		"deleted": "Kontakt gelöscht",
+		"invalidAddress": "An diese Adresse kann keine E-Mail gesendet werden. Prüfen Sie die Schreibweise."
 	},
 	"settings": {
 		"title": "Einstellungen",
@@ -275,7 +284,9 @@
 		"Token has expired": "Dieser Link ist abgelaufen.",
 		"That is the only way in": "Dies ist Ihre einzige Anmeldeadresse und kann daher nicht entfernt werden.",
 		"You don't have access to this mailbox": "Sie haben keinen Zugriff auf dieses Postfach.",
-		"Bot check failed": "Die Bot-Prüfung wurde nicht bestanden. Bitte versuchen Sie es erneut."
+		"Bot check failed": "Die Bot-Prüfung wurde nicht bestanden. Bitte versuchen Sie es erneut.",
+		"Contact already exists": "Diese Adresse ist bereits in Ihren Kontakten.",
+		"Contact not found": "Dieser Kontakt existiert nicht mehr."
 	},
 	"admin": {
 		"title": "Admin-Panel",

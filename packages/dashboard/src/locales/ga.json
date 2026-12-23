@@ -154,7 +154,16 @@
 		"noResults": "Níor aimsíodh aon toradh."
 	},
 	"contacts": {
-		"title": "Teagmhálaithe"
+		"title": "Teagmhálaithe",
+		"add": "Cuir leis",
+		"addTo": "Cuir leis na teagmhálaithe",
+		"edit": "Cuir an teagmhálaí in eagar",
+		"search": "Cuardaigh de réir ainm nó seolta",
+		"empty": "Níl aon teagmhálaí ann fós. Cuir ceann leis anseo nó ó theachtaireacht oscailte.",
+		"confirmDelete": "Scrios {name} ó do theagmhálaithe?",
+		"saved": "Sábháladh an teagmhálaí",
+		"deleted": "Scriosadh an teagmhálaí",
+		"invalidAddress": "Ní féidir ríomhphost a sheoladh chuig an seoladh seo. Seiceáil conas atá sé scríofa."
 	},
 	"settings": {
 		"title": "Socruithe",
@@ -275,7 +284,9 @@
 		"Token has expired": "Tá an nasc seo imithe in éag.",
 		"That is the only way in": "Is é seo an t-aon seoladh síniú isteach atá agat, mar sin ní féidir é a bhaint.",
 		"You don't have access to this mailbox": "Níl rochtain agat ar an mbosca poist seo.",
-		"Bot check failed": "Níor éirigh leis an bhfíorú frithbhota. Bain triail eile as le do thoil."
+		"Bot check failed": "Níor éirigh leis an bhfíorú frithbhota. Bain triail eile as le do thoil.",
+		"Contact already exists": "Tá an seoladh seo i do theagmhálaithe cheana.",
+		"Contact not found": "Níl an teagmhálaí sin ann a thuilleadh."
 	},
 	"admin": {
 		"title": "Painéal riaracháin",
