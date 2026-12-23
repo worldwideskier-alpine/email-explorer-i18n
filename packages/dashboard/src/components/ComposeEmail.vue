@@ -260,6 +260,7 @@ import {
 	withContentIds,
 } from "@/utils/inlineImages";
 import { plainTextToParagraphs, toQuotableHtml } from "@/utils/quotedBody";
+import { signatureBlock } from "@/utils/signature";
 import { forwardSubject, replySubject } from "@/utils/subjectPrefix";
 import RecipientField from "./RecipientField.vue";
 import RichTextEditor from "./RichTextEditor.vue";
@@ -622,18 +623,6 @@ const closeModal = () => {
 	uiStore.closeComposeModal();
 };
 
-// Build signature HTML block if enabled
-const getSignatureBlock = (): string => {
-	const sig = currentMailbox.value?.settings?.signature;
-	if (sig?.enabled && (sig?.html || sig?.text)) {
-		const escapeHtml = (s: string) =>
-			s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-		const content = sig.html || escapeHtml(sig.text);
-		return `<div style="border-top: 1px solid #ccc; margin-top: 16px; padding-top: 12px;">${content}</div>`;
-	}
-	return "";
-};
-
 // Watch for compose modal opening and pre-populate fields
 watch(isComposeModalOpen, (isOpen) => {
 	// A read from the message before is no longer this one's, and does not
@@ -647,7 +636,7 @@ watch(isComposeModalOpen, (isOpen) => {
 			.catch(() => {});
 		const options = composeOptions.value;
 		const original = options.originalEmail;
-		const sigBlock = getSignatureBlock();
+		const sigBlock = signatureBlock(currentMailbox.value?.settings?.signature);
 
 		isPlainText.value = false;
 		plainBody.value = "";

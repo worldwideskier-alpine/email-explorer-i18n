@@ -34,7 +34,8 @@ The compose window opens with:
   others), in which case it is kept as it is rather than stacking another one
 - **Message:** The original email quoted below, under a line saying "On
   [date], [sender] wrote:"
-- Your signature, above the quote, if the mailbox has one turned on
+- Your signature, under a line and above the quote, if the mailbox has one
+  turned on
 
 Type your response above the quoted text.
 
