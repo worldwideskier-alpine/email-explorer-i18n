@@ -154,7 +154,16 @@
 		"noResults": "Ingen resultater."
 	},
 	"contacts": {
-		"title": "Kontakter"
+		"title": "Kontakter",
+		"add": "Tilføj",
+		"addTo": "Føj til kontakter",
+		"edit": "Rediger kontakt",
+		"search": "Søg efter navn eller adresse",
+		"empty": "Ingen kontakter endnu. Tilføj dem her eller fra en åben e-mail.",
+		"confirmDelete": "Vil du slette {name} fra dine kontakter?",
+		"saved": "Kontakten er gemt",
+		"deleted": "Kontakten er slettet",
+		"invalidAddress": "Der kan ikke sendes e-mail til denne adresse. Kontrollér, hvordan den er skrevet."
 	},
 	"settings": {
 		"title": "Indstillinger",
@@ -275,7 +284,9 @@
 		"Token has expired": "Dette link er udløbet.",
 		"That is the only way in": "Dette er din eneste login-adresse, så den kan ikke fjernes.",
 		"You don't have access to this mailbox": "Du har ikke adgang til denne postkasse.",
-		"Bot check failed": "Bottjekket blev ikke bestået. Prøv igen."
+		"Bot check failed": "Bottjekket blev ikke bestået. Prøv igen.",
+		"Contact already exists": "Denne adresse er allerede i dine kontakter.",
+		"Contact not found": "Den kontakt findes ikke længere."
 	},
 	"admin": {
 		"title": "Administrationspanel",

@@ -154,7 +154,16 @@
 		"noResults": "No s'ha trobat cap resultat."
 	},
 	"contacts": {
-		"title": "Contactes"
+		"title": "Contactes",
+		"add": "Afegeix",
+		"addTo": "Afegeix als contactes",
+		"edit": "Edita el contacte",
+		"search": "Cerca per nom o adreça",
+		"empty": "Encara no hi ha contactes. Afegiu-ne aquí o des d'un correu obert.",
+		"confirmDelete": "Voleu suprimir {name} dels contactes?",
+		"saved": "S'ha desat el contacte",
+		"deleted": "S'ha suprimit el contacte",
+		"invalidAddress": "No es pot enviar correu a aquesta adreça. Comproveu com està escrita."
 	},
 	"settings": {
 		"title": "Configuració",
@@ -275,7 +284,9 @@
 		"Token has expired": "Aquest enllaç ha caducat.",
 		"That is the only way in": "És la vostra única adreça d'inici de sessió, per tant no es pot eliminar.",
 		"You don't have access to this mailbox": "No teniu accés a aquesta bústia.",
-		"Bot check failed": "No s'ha superat la comprovació antibots. Torneu-ho a provar."
+		"Bot check failed": "No s'ha superat la comprovació antibots. Torneu-ho a provar.",
+		"Contact already exists": "Aquesta adreça ja és als vostres contactes.",
+		"Contact not found": "Aquest contacte ja no existeix."
 	},
 	"admin": {
 		"title": "Tauler d'administració",

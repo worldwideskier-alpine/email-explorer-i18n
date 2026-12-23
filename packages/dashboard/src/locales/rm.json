@@ -154,7 +154,16 @@
 		"noResults": "Nagins resultats chattads."
 	},
 	"contacts": {
-		"title": "Contacts"
+		"title": "Contacts",
+		"add": "Agiuntar",
+		"addTo": "Agiuntar als contacts",
+		"edit": "Modifitgar il contact",
+		"search": "Tschertgar tenor num u adressa",
+		"empty": "Anc nagins contacts. Agiunta els qua u or d'in e-mail avert.",
+		"confirmDelete": "Stizzar {name} dals contacts?",
+		"saved": "Memorisà il contact",
+		"deleted": "Stizzà il contact",
+		"invalidAddress": "I n'è betg pussaivel da trametter e-mails a questa adressa. Controllescha co ella è scritta."
 	},
 	"settings": {
 		"title": "Preferenzas",
@@ -275,7 +284,9 @@
 		"Token has expired": "Questa colliaziun è scadida.",
 		"That is the only way in": "Quai è Vossa suletta adressa d'annunzia, perquai na po ella betg vegnir allontanada.",
 		"You don't have access to this mailbox": "Vus n'avais nagin access a questa chascha da posta.",
-		"Bot check failed": "La controlla da bots n'è betg reussida. Empruvai per plaschair anc ina giada."
+		"Bot check failed": "La controlla da bots n'è betg reussida. Empruvai per plaschair anc ina giada.",
+		"Contact already exists": "Questa adressa è gia en tes contacts.",
+		"Contact not found": "Quest contact n'exista betg pli."
 	},
 	"admin": {
 		"title": "Panel d'administraziun",

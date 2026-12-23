@@ -154,7 +154,16 @@
 		"noResults": "Nema rezultata."
 	},
 	"contacts": {
-		"title": "Kontakti"
+		"title": "Kontakti",
+		"add": "Dodaj",
+		"addTo": "Dodaj u kontakte",
+		"edit": "Uredi kontakt",
+		"search": "Traži po imenu ili adresi",
+		"empty": "Još nema kontakata. Dodajte ih ovdje ili iz otvorene poruke.",
+		"confirmDelete": "Obrisati {name} iz kontakata?",
+		"saved": "Kontakt je sačuvan",
+		"deleted": "Kontakt je obrisan",
+		"invalidAddress": "Na ovu adresu se ne može poslati pošta. Provjerite kako je napisana."
 	},
 	"settings": {
 		"title": "Postavke",
@@ -275,7 +284,9 @@
 		"Token has expired": "Ovaj link je istekao.",
 		"That is the only way in": "Ovo je vaša jedina adresa za prijavu, pa se ne može ukloniti.",
 		"You don't have access to this mailbox": "Nemate pristup ovom poštanskom sandučiću.",
-		"Bot check failed": "Provjera za botove nije prošla. Pokušajte ponovo."
+		"Bot check failed": "Provjera za botove nije prošla. Pokušajte ponovo.",
+		"Contact already exists": "Ova adresa je već u vašim kontaktima.",
+		"Contact not found": "Taj kontakt više ne postoji."
 	},
 	"admin": {
 		"title": "Administratorska ploča",

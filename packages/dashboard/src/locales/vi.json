@@ -154,7 +154,16 @@
 		"noResults": "Không tìm thấy kết quả nào."
 	},
 	"contacts": {
-		"title": "Danh bạ"
+		"title": "Danh bạ",
+		"add": "Thêm",
+		"addTo": "Thêm vào danh bạ",
+		"edit": "Sửa liên hệ",
+		"search": "Tìm theo tên hoặc địa chỉ",
+		"empty": "Chưa có liên hệ nào. Hãy thêm tại đây hoặc từ một email đang mở.",
+		"confirmDelete": "Xóa {name} khỏi danh bạ?",
+		"saved": "Đã lưu liên hệ",
+		"deleted": "Đã xóa liên hệ",
+		"invalidAddress": "Không thể gửi email đến địa chỉ này. Hãy kiểm tra cách viết."
 	},
 	"settings": {
 		"title": "Cài đặt",
@@ -275,7 +284,9 @@
 		"Token has expired": "Liên kết này đã hết hạn.",
 		"That is the only way in": "Đây là địa chỉ đăng nhập duy nhất của bạn nên không thể xóa.",
 		"You don't have access to this mailbox": "Bạn không có quyền truy cập hộp thư này.",
-		"Bot check failed": "Không vượt qua được bước kiểm tra bot. Vui lòng thử lại."
+		"Bot check failed": "Không vượt qua được bước kiểm tra bot. Vui lòng thử lại.",
+		"Contact already exists": "Địa chỉ này đã có trong danh bạ của bạn.",
+		"Contact not found": "Liên hệ đó không còn nữa."
 	},
 	"admin": {
 		"title": "Bảng quản trị",

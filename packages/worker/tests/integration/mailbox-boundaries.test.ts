@@ -246,6 +246,10 @@ describe("an original message", () => {
 			(await second(`${API}/mailboxes/${MINE}/emails/${id}/source`)).status,
 		).toBe(404);
 		expect(
+			(await second(`${API}/mailboxes/${MINE}/emails/${id}/sender-name`))
+				.status,
+		).toBe(404);
+		expect(
 			(
 				await second(`${API}/mailboxes/${MINE}/emails/${id}`, {
 					method: "DELETE",

@@ -154,7 +154,16 @@
 		"noResults": "Aucun résultat."
 	},
 	"contacts": {
-		"title": "Contacts"
+		"title": "Contacts",
+		"add": "Ajouter",
+		"addTo": "Ajouter aux contacts",
+		"edit": "Modifier le contact",
+		"search": "Rechercher par nom ou adresse",
+		"empty": "Aucun contact pour le moment. Ajoutez-en ici ou depuis un e-mail ouvert.",
+		"confirmDelete": "Supprimer {name} de vos contacts ?",
+		"saved": "Contact enregistré",
+		"deleted": "Contact supprimé",
+		"invalidAddress": "Impossible d'envoyer un e-mail à cette adresse. Vérifiez comment elle est écrite."
 	},
 	"settings": {
 		"title": "Paramètres",
@@ -275,7 +284,9 @@
 		"Token has expired": "Ce lien a expiré.",
 		"That is the only way in": "C'est votre seule adresse de connexion, elle ne peut donc pas être supprimée.",
 		"You don't have access to this mailbox": "Vous n'avez pas accès à cette boîte aux lettres.",
-		"Bot check failed": "La vérification anti-robot a échoué. Veuillez réessayer."
+		"Bot check failed": "La vérification anti-robot a échoué. Veuillez réessayer.",
+		"Contact already exists": "Cette adresse figure déjà dans vos contacts.",
+		"Contact not found": "Ce contact n'existe plus."
 	},
 	"admin": {
 		"title": "Panneau d'administration",

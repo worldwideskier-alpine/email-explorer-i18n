@@ -154,7 +154,16 @@
 		"noResults": "Inga träffar."
 	},
 	"contacts": {
-		"title": "Kontakter"
+		"title": "Kontakter",
+		"add": "Lägg till",
+		"addTo": "Lägg till i kontakter",
+		"edit": "Redigera kontakt",
+		"search": "Sök efter namn eller adress",
+		"empty": "Inga kontakter än. Lägg till här eller från ett öppnat meddelande.",
+		"confirmDelete": "Ta bort {name} från dina kontakter?",
+		"saved": "Kontakten har sparats",
+		"deleted": "Kontakten har tagits bort",
+		"invalidAddress": "Det går inte att skicka e-post till den här adressen. Kontrollera hur den är skriven."
 	},
 	"settings": {
 		"title": "Inställningar",
@@ -275,7 +284,9 @@
 		"Token has expired": "Den här länken har upphört att gälla.",
 		"That is the only way in": "Det här är din enda inloggningsadress, så den kan inte tas bort.",
 		"You don't have access to this mailbox": "Du har inte åtkomst till den här brevlådan.",
-		"Bot check failed": "Robotkontrollen godkändes inte. Försök igen."
+		"Bot check failed": "Robotkontrollen godkändes inte. Försök igen.",
+		"Contact already exists": "Den här adressen finns redan i dina kontakter.",
+		"Contact not found": "Den kontakten finns inte längre."
 	},
 	"admin": {
 		"title": "Administrationspanel",

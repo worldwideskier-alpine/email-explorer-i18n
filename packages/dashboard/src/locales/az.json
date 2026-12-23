@@ -154,7 +154,16 @@
 		"noResults": "Nəticə tapılmadı."
 	},
 	"contacts": {
-		"title": "Kontaktlar"
+		"title": "Kontaktlar",
+		"add": "Əlavə et",
+		"addTo": "Kontaktlara əlavə et",
+		"edit": "Kontaktı redaktə et",
+		"search": "Ad və ya ünvan üzrə axtar",
+		"empty": "Hələ kontakt yoxdur. Buradan və ya açdığınız məktubdan əlavə edin.",
+		"confirmDelete": "{name} kontaktlardan silinsin?",
+		"saved": "Kontakt yadda saxlanıldı",
+		"deleted": "Kontakt silindi",
+		"invalidAddress": "Bu ünvana məktub göndərmək olmur. Yazılışını yoxlayın."
 	},
 	"settings": {
 		"title": "Parametrlər",
@@ -275,7 +284,9 @@
 		"Token has expired": "Bu keçidin müddəti bitib.",
 		"That is the only way in": "Bu sizin yeganə giriş ünvanınızdır, ona görə silinə bilməz.",
 		"You don't have access to this mailbox": "Bu poçt qutusuna girişiniz yoxdur.",
-		"Bot check failed": "Bot yoxlamasından keçilmədi. Zəhmət olmasa yenidən cəhd edin."
+		"Bot check failed": "Bot yoxlamasından keçilmədi. Zəhmət olmasa yenidən cəhd edin.",
+		"Contact already exists": "Bu ünvan artıq kontaktlarınızdadır.",
+		"Contact not found": "Bu kontakt artıq mövcud deyil."
 	},
 	"admin": {
 		"title": "İdarəetmə paneli",

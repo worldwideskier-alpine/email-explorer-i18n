@@ -154,7 +154,16 @@
 		"noResults": "Tidak ada hasil."
 	},
 	"contacts": {
-		"title": "Kontak"
+		"title": "Kontak",
+		"add": "Tambah",
+		"addTo": "Tambahkan ke kontak",
+		"edit": "Edit kontak",
+		"search": "Cari berdasarkan nama atau alamat",
+		"empty": "Belum ada kontak. Tambahkan di sini atau dari email yang dibuka.",
+		"confirmDelete": "Hapus {name} dari kontak Anda?",
+		"saved": "Kontak disimpan",
+		"deleted": "Kontak dihapus",
+		"invalidAddress": "Email tidak dapat dikirim ke alamat ini. Periksa penulisannya."
 	},
 	"settings": {
 		"title": "Pengaturan",
@@ -275,7 +284,9 @@
 		"Token has expired": "Tautan ini sudah kedaluwarsa.",
 		"That is the only way in": "Ini satu-satunya alamat masuk Anda, jadi tidak dapat dihapus.",
 		"You don't have access to this mailbox": "Anda tidak memiliki akses ke kotak surat ini.",
-		"Bot check failed": "Pemeriksaan bot tidak lolos. Silakan coba lagi."
+		"Bot check failed": "Pemeriksaan bot tidak lolos. Silakan coba lagi.",
+		"Contact already exists": "Alamat ini sudah ada di kontak Anda.",
+		"Contact not found": "Kontak itu sudah tidak ada."
 	},
 	"admin": {
 		"title": "Panel administrator",

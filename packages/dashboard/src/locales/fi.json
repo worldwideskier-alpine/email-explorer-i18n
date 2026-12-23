@@ -154,7 +154,16 @@
 		"noResults": "Ei tuloksia."
 	},
 	"contacts": {
-		"title": "Yhteystiedot"
+		"title": "Yhteystiedot",
+		"add": "Lisää",
+		"addTo": "Lisää yhteystietoihin",
+		"edit": "Muokkaa yhteystietoa",
+		"search": "Hae nimellä tai osoitteella",
+		"empty": "Ei vielä yhteystietoja. Lisää niitä tästä tai avatusta viestistä.",
+		"confirmDelete": "Poistetaanko {name} yhteystiedoista?",
+		"saved": "Yhteystieto tallennettu",
+		"deleted": "Yhteystieto poistettu",
+		"invalidAddress": "Tähän osoitteeseen ei voi lähettää sähköpostia. Tarkista kirjoitusasu."
 	},
 	"settings": {
 		"title": "Asetukset",
@@ -275,7 +284,9 @@
 		"Token has expired": "Tämä linkki on vanhentunut.",
 		"That is the only way in": "Tämä on ainoa kirjautumisosoitteesi, joten sitä ei voi poistaa.",
 		"You don't have access to this mailbox": "Sinulla ei ole pääsyä tähän postilaatikkoon.",
-		"Bot check failed": "Bottitarkistus ei mennyt läpi. Yritä uudelleen."
+		"Bot check failed": "Bottitarkistus ei mennyt läpi. Yritä uudelleen.",
+		"Contact already exists": "Tämä osoite on jo yhteystiedoissasi.",
+		"Contact not found": "Tätä yhteystietoa ei enää ole."
 	},
 	"admin": {
 		"title": "Ylläpitopaneeli",

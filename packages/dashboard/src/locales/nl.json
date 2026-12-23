@@ -154,7 +154,16 @@
 		"noResults": "Geen resultaten."
 	},
 	"contacts": {
-		"title": "Contacten"
+		"title": "Contacten",
+		"add": "Toevoegen",
+		"addTo": "Toevoegen aan contacten",
+		"edit": "Contact bewerken",
+		"search": "Zoeken op naam of adres",
+		"empty": "Nog geen contacten. Voeg ze hier toe of vanuit een geopende e-mail.",
+		"confirmDelete": "{name} uit je contacten verwijderen?",
+		"saved": "Contact opgeslagen",
+		"deleted": "Contact verwijderd",
+		"invalidAddress": "Naar dit adres kan geen e-mail worden gestuurd. Controleer hoe het is geschreven."
 	},
 	"settings": {
 		"title": "Instellingen",
@@ -275,7 +284,9 @@
 		"Token has expired": "Deze link is verlopen.",
 		"That is the only way in": "Dit is uw enige aanmeldadres, dus het kan niet worden verwijderd.",
 		"You don't have access to this mailbox": "U hebt geen toegang tot deze mailbox.",
-		"Bot check failed": "De botcontrole is niet geslaagd. Probeer het opnieuw."
+		"Bot check failed": "De botcontrole is niet geslaagd. Probeer het opnieuw.",
+		"Contact already exists": "Dit adres staat al in je contacten.",
+		"Contact not found": "Dat contact bestaat niet meer."
 	},
 	"admin": {
 		"title": "Beheerpaneel",

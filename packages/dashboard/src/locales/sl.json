@@ -154,7 +154,16 @@
 		"noResults": "Ni zadetkov."
 	},
 	"contacts": {
-		"title": "Stiki"
+		"title": "Stiki",
+		"add": "Dodaj",
+		"addTo": "Dodaj med stike",
+		"edit": "Uredi stik",
+		"search": "Išči po imenu ali naslovu",
+		"empty": "Stikov še ni. Dodajte jih tukaj ali iz odprtega sporočila.",
+		"confirmDelete": "Želite izbrisati {name} iz stikov?",
+		"saved": "Stik je shranjen",
+		"deleted": "Stik je izbrisan",
+		"invalidAddress": "Na ta naslov ni mogoče poslati sporočila. Preverite, kako je zapisan."
 	},
 	"settings": {
 		"title": "Nastavitve",
@@ -275,7 +284,9 @@
 		"Token has expired": "Ta povezava je potekla.",
 		"That is the only way in": "To je vaš edini naslov za prijavo, zato ga ni mogoče odstraniti.",
 		"You don't have access to this mailbox": "Do tega poštnega predala nimate dostopa.",
-		"Bot check failed": "Preverjanje proti robotom ni uspelo. Poskusite znova."
+		"Bot check failed": "Preverjanje proti robotom ni uspelo. Poskusite znova.",
+		"Contact already exists": "Ta naslov je že med vašimi stiki.",
+		"Contact not found": "Ta stik ne obstaja več."
 	},
 	"admin": {
 		"title": "Skrbniška plošča",

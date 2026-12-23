@@ -77,6 +77,7 @@ import {
 	PutTurnstile,
 } from "./routes/root";
 import { firingOf, runScheduledMaintenance } from "./scheduled-run";
+import { CONTACT_NAME_MAX, senderNameFromOriginal } from "./sender-name";
 import { keepSentCopy, prepareAttachments } from "./sent-copy";
 import { slugify } from "./slugify";
 import { recheckObject } from "./spam-recheck";
@@ -317,19 +318,27 @@ const UpdateFolderRequestSchema = z.object({
 });
 
 const ContactSchema = z.object({
-	id: z.string(),
-	name: z.string(),
+	id: z.number(),
+	name: z.string().nullable(),
 	email: z.string(),
 });
 
+/**
+ * A contact is somebody to write to, so its address is one the send routes
+ * take, in the one spelling every address here has: stored as typed, `A@x`
+ * and `a@x` were two contacts, and "not an address" was one.
+ */
+const ContactEmail = z.string().trim().toLowerCase().max(320).email();
+const ContactName = z.string().trim().max(CONTACT_NAME_MAX);
+
 const CreateContactRequestSchema = z.object({
-	name: z.string().optional(),
-	email: z.string(),
+	name: ContactName.optional(),
+	email: ContactEmail,
 });
 
 const UpdateContactRequestSchema = z.object({
-	name: z.string().optional(),
-	email: z.string().optional(),
+	name: ContactName.optional(),
+	email: ContactEmail.optional(),
 });
 
 // Routes
@@ -1456,6 +1465,10 @@ class PostContact extends OpenAPIRoute {
 				description: "Bad request",
 				...contentJson(ErrorResponseSchema),
 			},
+			"409": {
+				description: "Another contact has this address",
+				...contentJson(ErrorResponseSchema),
+			},
 		},
 	};
 
@@ -1576,7 +1589,7 @@ class DeleteContact extends OpenAPIRoute {
 		// Awaited: unawaited, every delete answered 204 before it had run --
 		// for an id that did not exist too -- and a failure went nowhere.
 		if (!(await stub.deleteContact(Number(id)))) {
-			return c.json({ error: "Not found" }, 404);
+			return c.json({ error: "Contact not found" }, 404);
 		}
 
 		return c.body(null, 204);
@@ -1779,6 +1792,49 @@ class GetEmailSource extends OpenAPIRoute {
 		headers.set("Content-Disposition", `inline; filename="${emailId}.eml"`);
 
 		return new Response(rawObj.body, { headers });
+	}
+}
+
+/**
+ * The name a message's sender gave themselves, for the form that adds them to
+ * the contacts. Ingest keeps the address alone, so it is read from the
+ * original's header block, and only when somebody asks to add the sender: on
+ * every opening it would be a read of the bucket for each message.
+ */
+class GetSenderName extends OpenAPIRoute {
+	schema = {
+		summary: "The display name in a message's From header",
+		operationId: "getSenderName",
+		tags: ["Emails"],
+		request: {
+			params: z.object({
+				mailboxId: z.string(),
+				emailId: z.string(),
+			}),
+		},
+		responses: {
+			"200": {
+				description: "The name, empty when there is none to be read",
+				...contentJson(z.object({ name: z.string() })),
+			},
+			"404": { description: "Not found", ...contentJson(ErrorResponseSchema) },
+		},
+	};
+
+	async handle(c: AppContext) {
+		const data = await this.getValidatedData<typeof this.schema>();
+		const { mailboxId, emailId } = data.params;
+		if (!(await c.env.BUCKET.head(`mailboxes/${mailboxId}.json`))) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		// This mailbox's own message first, as for its source: the original is
+		// named by the id alone.
+		const ns = c.env.MAILBOX;
+		const stub = ns.get(ns.idFromName(mailboxId));
+		if (!(await stub.getEmail(emailId))) {
+			return c.json({ error: "Not found" }, 404);
+		}
+		return c.json({ name: await senderNameFromOriginal(c.env, emailId) });
 	}
 }
 
@@ -2708,6 +2764,10 @@ openapi.get("/api/v1/mailboxes/:mailboxId/search", GetSearch);
 openapi.get(
 	"/api/v1/mailboxes/:mailboxId/emails/:emailId/attachments/:attachmentId",
 	GetAttachment,
+);
+openapi.get(
+	"/api/v1/mailboxes/:mailboxId/emails/:emailId/sender-name",
+	GetSenderName,
 );
 openapi.get(
 	"/api/v1/mailboxes/:mailboxId/emails/:emailId/source",

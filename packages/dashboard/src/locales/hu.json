@@ -154,7 +154,16 @@
 		"noResults": "Nincs találat."
 	},
 	"contacts": {
-		"title": "Névjegyek"
+		"title": "Névjegyek",
+		"add": "Hozzáadás",
+		"addTo": "Hozzáadás a névjegyekhez",
+		"edit": "Névjegy szerkesztése",
+		"search": "Keresés név vagy cím szerint",
+		"empty": "Még nincsenek névjegyek. Adjon hozzá itt vagy egy megnyitott levélből.",
+		"confirmDelete": "Törli a névjegyek közül: {name}?",
+		"saved": "A névjegy mentve",
+		"deleted": "A névjegy törölve",
+		"invalidAddress": "Erre a címre nem küldhető levél. Ellenőrizze, hogyan van írva."
 	},
 	"settings": {
 		"title": "Beállítások",
@@ -275,7 +284,9 @@
 		"Token has expired": "Ez a hivatkozás lejárt.",
 		"That is the only way in": "Ez az egyetlen bejelentkezési címe, ezért nem távolítható el.",
 		"You don't have access to this mailbox": "Nincs hozzáférése ehhez a postafiókhoz.",
-		"Bot check failed": "A robotellenőrzés nem sikerült. Kérjük, próbálja újra."
+		"Bot check failed": "A robotellenőrzés nem sikerült. Kérjük, próbálja újra.",
+		"Contact already exists": "Ez a cím már szerepel a névjegyei között.",
+		"Contact not found": "Ez a névjegy már nem létezik."
 	},
 	"admin": {
 		"title": "Rendszergazdai panel",

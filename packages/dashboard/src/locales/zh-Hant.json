@@ -154,7 +154,16 @@
 		"noResults": "找不到結果。"
 	},
 	"contacts": {
-		"title": "聯絡人"
+		"title": "聯絡人",
+		"add": "新增",
+		"addTo": "加入聯絡人",
+		"edit": "編輯聯絡人",
+		"search": "依姓名或地址尋找",
+		"empty": "還沒有聯絡人。可以在這裡新增，也可以從開啟的郵件加入。",
+		"confirmDelete": "要從聯絡人中刪除 {name} 嗎？",
+		"saved": "已儲存聯絡人",
+		"deleted": "已刪除聯絡人",
+		"invalidAddress": "無法寄信到此地址，請檢查寫法。"
 	},
 	"settings": {
 		"title": "設定",
@@ -275,7 +284,9 @@
 		"Token has expired": "此連結已過期。",
 		"That is the only way in": "這是你唯一的登入地址，無法刪除。",
 		"You don't have access to this mailbox": "你沒有存取此信箱的權限。",
-		"Bot check failed": "未通過人機驗證。請再試一次。"
+		"Bot check failed": "未通過人機驗證。請再試一次。",
+		"Contact already exists": "此地址已在您的聯絡人中。",
+		"Contact not found": "該聯絡人已不存在。"
 	},
 	"admin": {
 		"title": "管理面板",

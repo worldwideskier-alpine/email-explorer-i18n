@@ -154,7 +154,16 @@
 		"noResults": "Ma nstab l-ebda riżultat."
 	},
 	"contacts": {
-		"title": "Kuntatti"
+		"title": "Kuntatti",
+		"add": "Żid",
+		"addTo": "Żid mal-kuntatti",
+		"edit": "Editja l-kuntatt",
+		"search": "Fittex bl-isem jew bl-indirizz",
+		"empty": "Għad m'hemmx kuntatti. Żidhom hawn jew minn email miftuħa.",
+		"confirmDelete": "Tħassar lil {name} mill-kuntatti?",
+		"saved": "Il-kuntatt inħażen",
+		"deleted": "Il-kuntatt tħassar",
+		"invalidAddress": "Ma tistax tintbagħat email lil dan l-indirizz. Iċċekkja kif inhu miktub."
 	},
 	"settings": {
 		"title": "Settings",
@@ -275,7 +284,9 @@
 		"Token has expired": "Din il-link skadiet.",
 		"That is the only way in": "Dan huwa l-uniku indirizz tad-dħul tiegħek, għalhekk ma jistax jitneħħa.",
 		"You don't have access to this mailbox": "M'għandekx aċċess għal din il-kaxxa postali.",
-		"Bot check failed": "Il-verifika kontra l-bots ma għaddietx. Jekk jogħġbok erġa' pprova."
+		"Bot check failed": "Il-verifika kontra l-bots ma għaddietx. Jekk jogħġbok erġa' pprova.",
+		"Contact already exists": "Dan l-indirizz diġà jinsab fil-kuntatti tiegħek.",
+		"Contact not found": "Dak il-kuntatt m'għadux jeżisti."
 	},
 	"admin": {
 		"title": "Panel tal-amministrazzjoni",

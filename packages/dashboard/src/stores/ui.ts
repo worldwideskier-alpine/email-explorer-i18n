@@ -5,6 +5,8 @@ export type ComposeMode = "new" | "reply" | "reply-all" | "forward" | "draft";
 export interface ComposeOptions {
 	mode: ComposeMode;
 	originalEmail?: any;
+	/** Who a new message is to, when it is started from a contact. */
+	to?: string;
 }
 
 export const useUIStore = defineStore("ui", {

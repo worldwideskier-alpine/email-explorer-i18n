@@ -154,7 +154,16 @@
 		"noResults": "Niciun rezultat."
 	},
 	"contacts": {
-		"title": "Contacte"
+		"title": "Contacte",
+		"add": "Adaugă",
+		"addTo": "Adaugă la contacte",
+		"edit": "Editează contactul",
+		"search": "Caută după nume sau adresă",
+		"empty": "Nu există încă niciun contact. Adăugați aici sau dintr-un mesaj deschis.",
+		"confirmDelete": "Ștergeți {name} din contacte?",
+		"saved": "Contact salvat",
+		"deleted": "Contact șters",
+		"invalidAddress": "Nu se poate trimite e-mail la această adresă. Verificați cum este scrisă."
 	},
 	"settings": {
 		"title": "Setări",
@@ -275,7 +284,9 @@
 		"Token has expired": "Acest link a expirat.",
 		"That is the only way in": "Aceasta este singura dvs. adresă de conectare, așa că nu poate fi eliminată.",
 		"You don't have access to this mailbox": "Nu aveți acces la această cutie poștală.",
-		"Bot check failed": "Verificarea anti-bot nu a fost trecută. Vă rugăm să încercați din nou."
+		"Bot check failed": "Verificarea anti-bot nu a fost trecută. Vă rugăm să încercați din nou.",
+		"Contact already exists": "Această adresă este deja în contactele dvs.",
+		"Contact not found": "Acel contact nu mai există."
 	},
 	"admin": {
 		"title": "Panou de administrare",

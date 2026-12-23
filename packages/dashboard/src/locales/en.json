@@ -154,7 +154,16 @@
 		"noResults": "No results found."
 	},
 	"contacts": {
-		"title": "Contacts"
+		"title": "Contacts",
+		"add": "Add",
+		"addTo": "Add to contacts",
+		"edit": "Edit contact",
+		"search": "Search by name or address",
+		"empty": "No contacts yet. Add one here, or from a message you have opened.",
+		"confirmDelete": "Delete {name} from your contacts?",
+		"saved": "Contact saved",
+		"deleted": "Contact deleted",
+		"invalidAddress": "Mail cannot be sent to this address. Check how it is written."
 	},
 	"settings": {
 		"title": "Settings",
@@ -275,7 +284,9 @@
 		"Token has expired": "This link has expired.",
 		"That is the only way in": "This is your only sign-in address, so it cannot be removed.",
 		"You don't have access to this mailbox": "You don't have access to this mailbox.",
-		"Bot check failed": "The bot check did not pass. Please try again."
+		"Bot check failed": "The bot check did not pass. Please try again.",
+		"Contact already exists": "This address is already in your contacts.",
+		"Contact not found": "That contact no longer exists."
 	},
 	"admin": {
 		"title": "Admin Panel",

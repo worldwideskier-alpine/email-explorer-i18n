@@ -154,7 +154,16 @@
 		"noResults": "Rezultāti nav atrasti."
 	},
 	"contacts": {
-		"title": "Kontakti"
+		"title": "Kontakti",
+		"add": "Pievienot",
+		"addTo": "Pievienot kontaktiem",
+		"edit": "Rediģēt kontaktu",
+		"search": "Meklēt pēc vārda vai adreses",
+		"empty": "Kontaktu vēl nav. Pievienojiet tos šeit vai no atvērtas vēstules.",
+		"confirmDelete": "Vai dzēst {name} no kontaktiem?",
+		"saved": "Kontakts saglabāts",
+		"deleted": "Kontakts izdzēsts",
+		"invalidAddress": "Uz šo adresi nevar nosūtīt vēstuli. Pārbaudiet, kā tā uzrakstīta."
 	},
 	"settings": {
 		"title": "Iestatījumi",
@@ -275,7 +284,9 @@
 		"Token has expired": "Šīs saites derīguma termiņš ir beidzies.",
 		"That is the only way in": "Šī ir jūsu vienīgā pieteikšanās adrese, tāpēc to nevar noņemt.",
 		"You don't have access to this mailbox": "Jums nav piekļuves šai pastkastei.",
-		"Bot check failed": "Robotu pārbaude netika izieta. Lūdzu, mēģiniet vēlreiz."
+		"Bot check failed": "Robotu pārbaude netika izieta. Lūdzu, mēģiniet vēlreiz.",
+		"Contact already exists": "Šī adrese jau ir jūsu kontaktos.",
+		"Contact not found": "Šī kontakta vairs nav."
 	},
 	"admin": {
 		"title": "Administratora panelis",
