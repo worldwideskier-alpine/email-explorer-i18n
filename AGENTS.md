@@ -1210,6 +1210,15 @@ are still checked, by the `tsc` that runs before the worker tests.
   off the screen; the open message and the compose dialog have none. `subjectInFull.test.ts` holds
   the classes; jsdom lays nothing out, so measure in Chromium after changing
   a row that holds a subject.
+- **On a phone a screen that is one card goes from edge to edge.** Below
+  `sm` the mailbox frame gives no margin, and the list, the search, a
+  message, its source and the contacts have no border, corners or shadow,
+  and reach the foot of the page, or the grey would show under a short list
+  (the owner, 2026-12-23: the frame took 34 of 448px). The folder's heading
+  and each row have next to no padding of their own there either: the row's
+  36px buttons already make the room. Settings keeps a margin, set on its own
+  card. A screen added to the frame has to say which it is.
+  `edgeToEdge.test.ts`.
 - **On a phone an open message scrolls whole.** The card held its header in
   place and the message scrolled inside its frame, so on the owner's phone
   (2026-12-22) half the screen was the message at best, and a long subject,

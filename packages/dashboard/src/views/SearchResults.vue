@@ -1,6 +1,6 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 shadow-md rounded-lg">
-    <div class="p-4 border-b border-gray-200 dark:border-gray-700">
+  <div class="bg-white dark:bg-gray-800 max-sm:min-h-full sm:shadow-md sm:rounded-lg">
+    <div class="px-4 py-2 sm:py-4 border-b border-gray-200 dark:border-gray-700">
       <h1 class="text-xl font-semibold text-gray-900 dark:text-white">{{ t("searchResults.title") }}</h1>
     </div>
     <div v-if="isLoading" class="p-4 text-center text-gray-500 dark:text-gray-400">
@@ -22,7 +22,7 @@
     </div>
     <ul v-else class="divide-y divide-gray-200 dark:divide-gray-700">
       <li v-for="email in shown" :key="email.id">
-        <router-link :to="{ name: 'EmailDetail', params: { id: email.id }, query: email.folder_id ? { fromFolder: email.folder_id } : {} }" class="block p-4 hover:bg-gray-50 dark:hover:bg-gray-700">
+        <router-link :to="{ name: 'EmailDetail', params: { id: email.id }, query: email.folder_id ? { fromFolder: email.folder_id } : {} }" class="block px-4 py-2 sm:py-4 hover:bg-gray-50 dark:hover:bg-gray-700">
           <div class="flex items-center justify-between gap-4">
             <p class="text-sm font-medium text-gray-900 dark:text-white truncate">{{ email.sender }}</p>
             <p class="text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">{{ formatListDate(email.date) }}</p>
