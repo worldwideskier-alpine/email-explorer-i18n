@@ -33,7 +33,11 @@ self.addEventListener("push", (event) => {
 		self.registration.showNotification(data.title, {
 			body: data.body,
 			icon: "/icon-192.png",
-			badge: "/icon-192.png",
+			// Android's status bar draws this one's shape alone, in one colour:
+			// the app's icon, which is opaque to its edges, was a blank square
+			// there. Several at once are drawn by Android itself, as two
+			// stacked squares.
+			badge: "/notification-badge.png",
 			// One notification per email (tag = email id) so Android stacks
 			// them like Gmail's: a collapsed row with a count that expands
 			// into the individual messages, each opening its own mail.
