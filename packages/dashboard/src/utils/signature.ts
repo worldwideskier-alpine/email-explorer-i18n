@@ -4,6 +4,9 @@ import { htmlToPlainText } from "@/utils/htmlToPlainText";
 const escapeHtml = (text: string) =>
 	text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** A line of its own at the top, under blank paragraphs or not. */
+const OWN_LINE = /^(?:\s|<p>(?:\s|<br>)*<\/p>)*<hr\b/i;
+
 /**
  * The mailbox's signature as it goes into a message being written: a line,
  * then the signature.
@@ -23,5 +26,5 @@ export function signatureBlock(signature?: SignatureSettings): string {
 	if (!/<(img|hr)\b/i.test(content) && !htmlToPlainText(content).trim()) {
 		return "";
 	}
-	return /^\s*<hr\b/i.test(content) ? content : `<hr>${content}`;
+	return OWN_LINE.test(content) ? content : `<hr>${content}`;
 }

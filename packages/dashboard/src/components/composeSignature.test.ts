@@ -164,12 +164,20 @@ describe("signatureBlock", () => {
 		}
 	});
 
+	it("adds no second line where blank lines come before its own", () => {
+		const own = "<p></p><p><br></p><hr><p>Sample Shop</p>";
+		expect(on(own)).toBe(own);
+		// Words before the line are not blank: that line divides the signature.
+		const divided = "<p>Ann</p><hr><p>Sample Shop</p>";
+		expect(on(divided)).toBe(`<hr>${divided}`);
+	});
+
 	it("keeps a signature that is only a picture", () => {
 		const picture = '<p><img src="https://example.com/logo.png"></p>';
 		expect(on(picture)).toBe(`<hr>${picture}`);
 	});
 
-	it("shows a signature stored as text as it was written", () => {
+	it("shows a signature stored as text as words, not as markup", () => {
 		expect(on("", "Ann <ann@example.com>")).toBe(
 			"<hr>Ann &lt;ann@example.com&gt;",
 		);
