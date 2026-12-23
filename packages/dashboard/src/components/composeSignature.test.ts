@@ -1,0 +1,177 @@
+import { createPinia, setActivePinia } from "pinia";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp, h, nextTick } from "vue";
+import { createI18n } from "vue-i18n";
+import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { signatureBlock } from "@/utils/signature";
+
+/**
+ * The line between what is written and the signature.
+ *
+ * It was the top border of a `<div>`, which the editor has no element for:
+ * never drawn, and gone from the message at the first letter typed. A reply
+ * sent with nothing typed did carry it, so these type before they send.
+ */
+
+const replyToEmail = vi.fn(async (..._a: unknown[]) => ({ data: {} }));
+const forwardEmail = vi.fn(async (..._a: unknown[]) => ({ data: {} }));
+const sendEmail = vi.fn(async (..._a: unknown[]) => ({ data: {} }));
+
+vi.mock("@/services/api", () => ({
+	default: {
+		replyToEmail: (...a: unknown[]) => replyToEmail(...a),
+		forwardEmail: (...a: unknown[]) => forwardEmail(...a),
+		sendEmail: (...a: unknown[]) => sendEmail(...a),
+		listContacts: vi.fn(async () => ({ data: [] })),
+	},
+}));
+
+let host: HTMLElement;
+let unmount = () => {};
+
+beforeEach(() => {
+	host = document.createElement("div");
+	document.body.appendChild(host);
+	for (const fn of [replyToEmail, forwardEmail, sendEmail]) fn.mockClear();
+});
+afterEach(() => {
+	unmount();
+	host.remove();
+});
+
+const settle = async () => {
+	for (let i = 0; i < 8; i++) {
+		await new Promise((r) => setTimeout(r, 0));
+		await nextTick();
+	}
+};
+
+const PARENT = {
+	id: "parent-1",
+	subject: "Dates",
+	sender: "them@example.org",
+	recipient: "m@example.com",
+	date: "2026-09-01T00:00:00.000Z",
+	folder_id: "inbox",
+	body: "<p>The original</p>",
+	attachments: [],
+};
+
+async function openComposer(options: object, html = "<p>Sample Shop</p>") {
+	const pinia = createPinia();
+	setActivePinia(pinia);
+	const { default: ComposeEmail } = await import("./ComposeEmail.vue");
+	const router = createRouter({
+		history: createMemoryHistory(),
+		routes: [
+			{
+				path: "/mailbox/:mailboxId/emails/:folder",
+				component: { render: () => h("div") },
+			},
+		],
+	});
+	const app = createApp({ render: () => [h(RouterView), h(ComposeEmail)] });
+	await router.push("/mailbox/m%40example.com/emails/inbox");
+	await router.isReady();
+	app
+		.use(pinia)
+		.use(router)
+		.use(
+			createI18n({
+				legacy: false,
+				locale: "en",
+				messages: { en: {} },
+				missingWarn: false,
+				fallbackWarn: false,
+			}),
+		);
+	app.mount(host);
+	unmount = () => app.unmount();
+
+	const { useMailboxStore } = await import("@/stores/mailboxes");
+	useMailboxStore().currentMailbox = {
+		id: "m@example.com",
+		email: "m@example.com",
+		name: "Mine",
+		settings: { signature: { enabled: true, text: "", html } },
+	} as never;
+	const { useUIStore } = await import("@/stores/ui");
+	useUIStore().openComposeModal(options as never);
+	await settle();
+}
+
+/** Types at the top of the message, through the editor itself. */
+async function type(text: string) {
+	const box = host.querySelector(".ProseMirror") as HTMLElement & {
+		editor: { commands: { insertContentAt: (at: number, t: string) => void } };
+	};
+	box.editor.commands.insertContentAt(1, text);
+	await settle();
+}
+
+async function send() {
+	for (const [box, value] of [
+		["#to", "friend@example.net"],
+		["#subject", "Dates"],
+	]) {
+		const field = host.querySelector(box) as HTMLInputElement;
+		field.value = value;
+		field.dispatchEvent(new Event("input"));
+	}
+	await nextTick();
+	const button = [...host.querySelectorAll("button")].find((b) =>
+		b.textContent?.includes("compose.send"),
+	);
+	button?.click();
+	await settle();
+	const [call] = [replyToEmail, forwardEmail, sendEmail].flatMap(
+		(fn) => fn.mock.calls,
+	);
+	return (call as unknown[]).at(-1) as { html: string; text: string };
+}
+
+describe("the line above the signature", () => {
+	it.each([
+		["a new message", { mode: "new" }],
+		["a reply", { mode: "reply", originalEmail: PARENT }],
+		["a reply to all", { mode: "reply-all", originalEmail: PARENT }],
+		["a forward", { mode: "forward", originalEmail: PARENT }],
+	])("is in the editor and in what is sent, in %s", async (_name, options) => {
+		await openComposer(options);
+		expect(host.querySelectorAll(".ProseMirror > hr").length).toBe(1);
+		await type("Hello");
+		const { html, text } = await send();
+		expect(html).toMatch(/^<p>Hello.*?<\/p><hr><p>Sample Shop<\/p>/);
+		expect(text).toMatch(/^Hello\s+-{3,}\s+Sample Shop/);
+	});
+
+	it("is not doubled for a signature that begins with one", async () => {
+		await openComposer({ mode: "new" }, "<hr><p>Sample Shop</p>");
+		await type("Hello");
+		expect((await send()).html.match(/<hr>/g)).toHaveLength(1);
+	});
+});
+
+describe("signatureBlock", () => {
+	const on = (html: string, text = "") =>
+		signatureBlock({ enabled: true, html, text });
+
+	it("is nothing when the signature is off, absent or empty", () => {
+		expect(signatureBlock(undefined)).toBe("");
+		expect(signatureBlock({ enabled: false, text: "a", html: "a" })).toBe("");
+		for (const html of ["", "<p></p>", "<p><br></p><p> </p>"]) {
+			expect(on(html), html).toBe("");
+		}
+	});
+
+	it("keeps a signature that is only a picture", () => {
+		const picture = '<p><img src="https://example.com/logo.png"></p>';
+		expect(on(picture)).toBe(`<hr>${picture}`);
+	});
+
+	it("shows a signature stored as text as it was written", () => {
+		expect(on("", "Ann <ann@example.com>")).toBe(
+			"<hr>Ann &lt;ann@example.com&gt;",
+		);
+	});
+});
