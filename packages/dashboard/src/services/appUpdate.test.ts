@@ -188,3 +188,70 @@ describe("whether a newer build is served", () => {
 		expect(await aNewBuildIsServed()).toBe(false);
 	});
 });
+
+/**
+ * A deploy that changed only sw.js -- the badge a notification has -- left
+ * the page's scripts as they were, so a resumed app saw nothing new and went
+ * on showing notifications the old way.
+ */
+describe("the script that shows notifications", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+		vi.restoreAllMocks();
+		Reflect.deleteProperty(navigator, "serviceWorker");
+		document.body.innerHTML = "";
+		document.head.innerHTML = "";
+	});
+
+	/** The app coming back to the front, with a build of its own loaded. */
+	async function resumeWith(update: () => Promise<unknown>) {
+		Object.defineProperty(navigator, "serviceWorker", {
+			configurable: true,
+			value: { getRegistration: async () => ({ update }) },
+		});
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => new Response(PAGE)),
+		);
+		// A module of its own, so that its quiet period has not begun.
+		vi.resetModules();
+		const { checkOnce, reloading } = await import("./appUpdate");
+		const reload = vi.spyOn(reloading, "now").mockImplementation(() => {});
+		return { checkOnce, reload };
+	}
+
+	it("is asked for on a resume, though the page's build is the same", async () => {
+		document.head.innerHTML =
+			'<script type="module" src="/assets/index-AAA111.js"></script>';
+		const update = vi.fn(async () => undefined);
+		const { checkOnce, reload } = await resumeWith(update);
+
+		await checkOnce();
+		await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+		expect(reload).not.toHaveBeenCalled();
+
+		// Not more than once a minute, like the rest of the check.
+		await checkOnce();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(update).toHaveBeenCalledTimes(1);
+	});
+
+	it("is asked for while a message is being written", async () => {
+		document.body.innerHTML = "<textarea></textarea>";
+		(document.querySelector("textarea") as HTMLTextAreaElement).value = "Dear";
+		const update = vi.fn(async () => undefined);
+		const { checkOnce } = await resumeWith(update);
+		await checkOnce();
+		await vi.waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+	});
+
+	it("leaves a new build to be picked up when it cannot be had", async () => {
+		document.head.innerHTML =
+			'<script type="module" src="/assets/index-OLD000.js"></script>';
+		const { checkOnce, reload } = await resumeWith(async () => {
+			throw new TypeError("offline");
+		});
+		await checkOnce();
+		expect(reload).toHaveBeenCalledTimes(1);
+	});
+});
