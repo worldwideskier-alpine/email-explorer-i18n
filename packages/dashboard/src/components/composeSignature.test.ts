@@ -153,6 +153,11 @@ describe("the line above the signature", () => {
 		}
 	});
 
+	it("opens the text sent with no blank lines", async () => {
+		await openComposer({ mode: "new" });
+		expect((await send()).text).toBe("-- \nSample Shop");
+	});
+
 	it("is not doubled for a signature that begins with one", async () => {
 		await openComposer({ mode: "new" }, "<hr><p>Sample Shop</p>");
 		await type("Hello");
@@ -235,6 +240,29 @@ describe("the mark above a signature in the text", () => {
 		expect(toPlainText("<p>-- To Ann</p>", ann)).toBe("-- To Ann");
 		expect(toPlainText("<p>Regards,</p><p>Ann</p>", ann)).toBe(
 			"Regards,\n\nAnn",
+		);
+	});
+
+	it("loses and changes no words of the message", () => {
+		const ann = sign("<p>Ann</p>");
+		const line = "-".repeat(40);
+		expect(toPlainText("<p>A</p><hr><p>B</p><hr><p>Ann</p>", ann)).toBe(
+			`A\n\n${line}\n\nB\n\n-- \nAnn`,
+		);
+		expect(toPlainText("<p>Hi</p><hr><p>Bob</p>", ann)).toBe(
+			`Hi\n\n${line}\n\nBob`,
+		);
+		expect(toPlainText("<p>Call me --</p><p>Ann</p>", ann)).toBe(
+			"Call me --\n\nAnn",
+		);
+	});
+
+	it("leaves room above what a message opens with, only to write in", () => {
+		const blank = `<p></p>${signatureBlock(shop)}`;
+		expect(toPlainTextDraft(blank, shop)).toMatch(/^\n\n-- \n/);
+		expect(toPlainText(blank, shop)).toMatch(/^-- \n/);
+		expect(toPlainTextDraft("<blockquote><p>Q</p></blockquote>")).toBe(
+			"\n\n> Q",
 		);
 	});
 
