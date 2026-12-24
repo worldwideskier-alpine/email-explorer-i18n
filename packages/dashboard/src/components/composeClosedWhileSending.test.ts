@@ -122,11 +122,13 @@ const send = async () => {
 	);
 	await settle();
 };
-const attach = async (name: string) => {
+const attach = async (name: string, size = 1) => {
 	const picker = host.querySelector("input[type=file]") as HTMLInputElement;
+	const file = new File(["x"], name, { type: "text/plain" });
+	Object.defineProperty(file, "size", { value: size });
 	Object.defineProperty(picker, "files", {
 		configurable: true,
-		value: [new File(["x"], name, { type: "text/plain" })],
+		value: [file],
 	});
 	picker.dispatchEvent(new Event("change"));
 	await settle();
@@ -223,6 +225,21 @@ describe("a send that finishes after its dialog was closed", () => {
 		expect(field("subject").value).toBe("Subject of d-2");
 	});
 
+	it("does not remove a draft saved of the next one", async () => {
+		const first = held();
+		api.sendEmail.mockReturnValueOnce(first.promise);
+		await mountComposer();
+		await open();
+		await send();
+		await press("Cancel");
+		await open();
+		await press("Save Draft");
+		first.answer({ data: {} });
+		await settle();
+		expect(api.saveDraft).toHaveBeenCalledTimes(1);
+		expect(api.deleteEmail).not.toHaveBeenCalled();
+	});
+
 	it("says a refusal without a word in the next message", async () => {
 		const first = held();
 		api.sendEmail.mockReturnValueOnce(first.promise);
@@ -260,11 +277,13 @@ describe("a send that finishes after its dialog was closed", () => {
 		api.getAttachment.mockReturnValueOnce(picture.promise);
 		await mountComposer();
 		await open({ mode: "reply", originalEmail: PARENT });
+		// Too much only with the file, which the next message does not have.
+		await attach("first.txt", 15 * 1024 * 1024);
 		await send();
 		await press("Cancel");
 		await open();
 		const huge = new Blob(["png"], { type: "image/png" });
-		Object.defineProperty(huge, "size", { value: 21 * 1024 * 1024 });
+		Object.defineProperty(huge, "size", { value: 6 * 1024 * 1024 });
 		picture.answer({ data: huge, headers: {} });
 		await settle();
 		expect(api.replyToEmail).not.toHaveBeenCalled();
@@ -288,6 +307,40 @@ describe("a send that finishes after its dialog was closed", () => {
 		expect(api.deleteEmail.mock.calls).toEqual([["m@example.com", "d-late"]]);
 	});
 
+	it("removes that late draft when its dialog was closed too", async () => {
+		const save = held();
+		const first = held();
+		api.saveDraft.mockReturnValueOnce(save.promise);
+		api.sendEmail.mockReturnValueOnce(first.promise);
+		await mountComposer();
+		await open();
+		await press("Save Draft");
+		await send();
+		await press("Cancel");
+		save.answer({ data: { id: "d-late" } });
+		await settle();
+		first.answer({ data: {} });
+		await settle();
+		expect(api.deleteEmail.mock.calls).toEqual([["m@example.com", "d-late"]]);
+	});
+
+	it("does not close the dialog of a mailbox entered since", async () => {
+		const first = held();
+		api.sendEmail.mockReturnValueOnce(first.promise);
+		await mountComposer();
+		const store = useUIStore();
+		await open();
+		await send();
+		// The browser's Back, with the dialog open.
+		unmount();
+		expect(store.isComposeModalOpen).toBe(false);
+		store.openComposeModal();
+		first.answer({ data: {} });
+		await settle();
+		expect(store.isComposeModalOpen).toBe(true);
+		unmount = () => {};
+	});
+
 	it("still empties and closes its own dialog", async () => {
 		await mountComposer();
 		await open({ mode: "draft", originalEmail: DRAFT("d-1") });
@@ -300,42 +353,121 @@ describe("a send that finishes after its dialog was closed", () => {
 });
 
 /**
+ * The same draft opened again is the same message. Free to be sent, it went
+ * twice; saved, what was saved went with the draft when the send was done.
+ */
+describe("a draft opened again while it is being sent", () => {
+	const reopened = async () => {
+		const first = held();
+		api.sendEmail.mockReturnValueOnce(first.promise);
+		await mountComposer();
+		await open({ mode: "draft", originalEmail: DRAFT("d-1") });
+		await send();
+		await press("Cancel");
+		await open({ mode: "draft", originalEmail: DRAFT("d-1") });
+		return first;
+	};
+
+	it("waits for that send, and closes with it", async () => {
+		const first = await reopened();
+		expect(sendButton().disabled).toBe(true);
+		expect(button("Save Draft").disabled).toBe(true);
+		await send();
+		expect(api.sendEmail).toHaveBeenCalledTimes(1);
+		first.answer({ data: {} });
+		await settle();
+		expect(useUIStore().isComposeModalOpen).toBe(false);
+		expect(api.deleteEmail.mock.calls).toEqual([["m@example.com", "d-1"]]);
+	});
+
+	it("is told when that send fails, and can be sent again", async () => {
+		const first = await reopened();
+		first.fail(offline());
+		await settle();
+		expect(banner()).toContain("it is not known");
+		expect(sendButton().disabled).toBe(false);
+		await send();
+		expect(api.sendEmail).toHaveBeenCalledTimes(2);
+	});
+
+	it("does not wait for a send that is over", async () => {
+		const first = await reopened();
+		first.fail(offline());
+		await settle();
+		await press("Cancel");
+		await open({ mode: "draft", originalEmail: DRAFT("d-1") });
+		expect(sendButton().disabled).toBe(false);
+	});
+});
+
+/**
  * A quoted picture is fetched before the message goes, and everything else
  * of the message was read only after it: closed in between, the mail went
  * out with no subject, no text, no files and no thread, or with those of the
  * message open by then.
  */
 describe("a message closed while its pictures are fetched", () => {
-	it("goes out as it was when Send was pressed", async () => {
-		const picture = held();
-		api.getAttachment.mockReturnValueOnce(picture.promise);
-		await mountComposer();
-		await open({ mode: "reply", originalEmail: PARENT });
-		await write("subject", "Re: Question, answered");
-		await attach("first.txt");
-		await send();
-		expect(api.getAttachment).toHaveBeenCalledTimes(1);
-		await press("Cancel");
-		await open();
-		await write("subject", "Second");
-		picture.answer({
-			data: new Blob(["png"], { type: "image/png" }),
-			headers: {},
-		});
-		await settle();
-		expect(api.sendEmail).not.toHaveBeenCalled();
-		expect(api.replyToEmail).toHaveBeenCalledTimes(1);
-		const [mailbox, answered, mail] = api.replyToEmail.mock.calls[0];
-		expect([mailbox, answered]).toEqual(["m@example.com", "parent-1"]);
-		expect(mail.to).toEqual(["them@example.org"]);
-		expect(mail.subject).toBe("Re: Question, answered");
-		expect(mail.text).toContain("Look");
-		expect(mail.html).toContain("cid:");
-		expect(
-			mail.attachments.map((a: { disposition: string }) => a.disposition),
-		).toEqual(["attachment", "inline"]);
-		expect(field("subject").value).toBe("Second");
-	});
+	it.each([
+		["a reply", { mode: "reply", originalEmail: PARENT }, api.replyToEmail],
+		["a forward", { mode: "forward", originalEmail: PARENT }, api.forwardEmail],
+		[
+			"a reply resumed from a draft",
+			{
+				mode: "draft",
+				originalEmail: {
+					...DRAFT("d-1"),
+					body: PARENT.body,
+					draft_reply_to: "parent-1",
+				},
+			},
+			api.replyToEmail,
+		],
+	])(
+		"goes out as it was when Send was pressed: %s",
+		async (_what, options, route) => {
+			const picture = held();
+			api.getAttachment.mockReturnValueOnce(picture.promise);
+			await mountComposer();
+			await open(options);
+			await write("to", "them@example.org");
+			await write("subject", "The first");
+			await attach("first.txt");
+			await send();
+			expect(api.getAttachment).toHaveBeenCalledTimes(1);
+			await press("Cancel");
+			// Another mailbox, and another message there as plain text.
+			const { useMailboxStore } = await import("@/stores/mailboxes");
+			const store = useMailboxStore();
+			store.currentMailbox = {
+				...store.currentMailbox,
+				email: "other@example.com",
+			} as never;
+			await open();
+			await write("subject", "Second");
+			(host.querySelector("input[type=checkbox]") as HTMLInputElement).click();
+			await settle();
+			picture.answer({
+				data: new Blob(["png"], { type: "image/png" }),
+				headers: {},
+			});
+			await settle();
+			expect(route).toHaveBeenCalledTimes(1);
+			for (const other of [api.sendEmail, api.replyToEmail, api.forwardEmail]) {
+				if (other !== route) expect(other).not.toHaveBeenCalled();
+			}
+			const [mailbox, original, mail] = route.mock.calls[0];
+			expect([mailbox, original]).toEqual(["m@example.com", "parent-1"]);
+			expect(mail.from).toBe("m@example.com");
+			expect(mail.to).toEqual(["them@example.org"]);
+			expect(mail.subject).toBe("The first");
+			expect(mail.text).toContain("Look");
+			expect(mail.html).toContain("cid:");
+			expect(
+				mail.attachments.map((a: { disposition: string }) => a.disposition),
+			).toEqual(["attachment", "inline"]);
+			expect(field("subject").value).toBe("Second");
+		},
+	);
 });
 
 describe("a draft saved after its dialog was closed", () => {

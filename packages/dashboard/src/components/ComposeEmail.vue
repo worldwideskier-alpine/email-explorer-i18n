@@ -225,7 +225,7 @@
 
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useDateFormat } from "@/composables/useDateFormat";
@@ -366,6 +366,25 @@ const isReadingAttachments = ref(false);
  * back may write into it only while its own message is the one open.
  */
 let composerGeneration = 0;
+/**
+ * The sends still going. `generation` is the dialog each may write into, and
+ * `draftId` the draft it is of. That draft opened again meanwhile is the same
+ * message and not another: free to be sent it went twice, and what was saved
+ * in it was deleted with it when the first send was done. So the send is
+ * given the new dialog, which waits for it as the first one did.
+ */
+const going = new Set<{
+	startedIn: number;
+	generation: number;
+	draftId: string | null;
+}>();
+// Left with the dialog open -- the browser's Back, out of the mailbox -- it
+// was opened again, empty, by the next mailbox; and a send going then closed
+// whatever was open there, since both share the store.
+onBeforeUnmount(() => {
+	composerGeneration += 1;
+	uiStore.closeComposeModal();
+});
 /**
  * A send from this dialog got no answer. The banner saying so stays through a
  * save, which is the very thing it asks for: taken down by it, nothing was
@@ -697,6 +716,11 @@ watch(isComposeModalOpen, (isOpen) => {
 			subject.value = original.subject || "";
 			body.value = original.body || "";
 			draftId.value = original.id;
+			for (const sending of going) {
+				if (sending.draftId !== original.id) continue;
+				sending.generation = composerGeneration;
+				isLoading.value = true;
+			}
 			replyToId.value = original.draft_reply_to ?? null;
 		} else if (options.mode === "reply" && original) {
 			replyToId.value = original.id;
@@ -801,6 +825,12 @@ const saveDraft = async () => {
 			if (generation === composerGeneration) {
 				draftId.value = response.data.id;
 			}
+			// Sent before the save was done: this is the draft to remove then.
+			for (const sending of going) {
+				if (sending.startedIn === generation) {
+					sending.draftId = response.data.id;
+				}
+			}
 		}
 
 		showSuccessToast(() => t("compose.draftSaved"));
@@ -834,7 +864,6 @@ const send = async () => {
 	// Nor while it is on its way: requestSubmit() does not ask whether the
 	// button is disabled, and Enter pressed again sent the mail again.
 	if (isLoading.value) return;
-	const generation = composerGeneration;
 	mayHaveGone = false;
 	error.value = null;
 	if (!currentMailbox.value) {
@@ -861,9 +890,15 @@ const send = async () => {
 		html: body.value,
 		plain: plainBody.value,
 		files: attachments.value,
-		draftId: draftId.value,
 		replyToId: replyToId.value,
 	};
+	const sending = {
+		startedIn: composerGeneration,
+		generation: composerGeneration,
+		draftId: draftId.value,
+	};
+	going.add(sending);
+	const stillOpen = () => sending.generation === composerGeneration;
 	try {
 		const mailboxId = route.params.mailboxId as string;
 		// The API takes address lists as arrays; the fields hold the
@@ -880,7 +915,7 @@ const send = async () => {
 			totalAttachmentBytes(written.files) + totalAttachmentBytes(pictures) >
 			MAX_TOTAL_ATTACHMENT_BYTES
 		) {
-			if (generation === composerGeneration) {
+			if (stillOpen()) {
 				void refuseAttachments(tooLargeMessage);
 			} else {
 				showErrorToast(tooLargeMessage);
@@ -949,19 +984,15 @@ const send = async () => {
 		// a failed send: reported as one, the modal stayed open saying so and
 		// the obvious next press sent it a second time. The draft is left
 		// behind instead, to be deleted by hand.
-		// The dialog's own only while it is still this message's: a save going
-		// when Send was pressed has given it one since.
-		const sentDraftId =
-			generation === composerGeneration ? draftId.value : written.draftId;
-		if (sentDraftId) {
-			await api.deleteEmail(mailboxId, sentDraftId).catch((e) => {
+		if (sending.draftId) {
+			await api.deleteEmail(mailboxId, sending.draftId).catch((e) => {
 				console.error("Sent, but the draft could not be removed:", e);
 			});
 		}
 
 		// Closed by hand meanwhile, there is nothing here to empty, and what is
 		// open by now is somebody writing another message.
-		if (generation === composerGeneration) {
+		if (stillOpen()) {
 			clearAttachments();
 			closeModal();
 		}
@@ -975,7 +1006,7 @@ const send = async () => {
 			// And a draft comes back without its attachments, so that is said
 			// where the draft is asked for.
 			const attached = written.files.length > 0;
-			if (generation === composerGeneration) mayHaveGone = true;
+			if (stillOpen()) mayHaveGone = true;
 			void sayUnanswered(() => {
 				const unanswered = t("compose.sendUnanswered", {
 					save: t("compose.saveDraft"),
@@ -984,7 +1015,7 @@ const send = async () => {
 				return attached
 					? `${unanswered} ${t("compose.attachmentDraftNote")}`
 					: unanswered;
-			}, generation);
+			}, sending.generation);
 			return;
 		}
 		// A refusal from the server, or one of ours by its key. Ours used to
@@ -996,10 +1027,11 @@ const send = async () => {
 			ownKey
 				? t(ownKey)
 				: translateApiError(fromApi, t("compose.unexpectedError"));
-		if (generation === composerGeneration) error.value = errorMessage;
+		if (stillOpen()) error.value = errorMessage;
 		showErrorToast(errorMessage);
 	} finally {
-		if (generation === composerGeneration) isLoading.value = false;
+		going.delete(sending);
+		if (stillOpen()) isLoading.value = false;
 	}
 };
 

@@ -1292,6 +1292,9 @@ are still checked, by the `tsc` that runs before the worker tests.
   pictures are fetched first, and a reply closed meanwhile went out as a new
   mail with what the dialog held by then. A result for a closed message is a
   toast and nothing else; its text is not brought back when it failed.
+  The same draft opened again while its send is going is the same message, so
+  that send is given the new dialog, which waits for it (`going`): free to be
+  sent, it went twice.
   `composeClosedWhileSending.test.ts`.
 - **The address book is each mailbox's own.** "Contacts", under the folders,
   lists the people the reader put there themselves; nobody is added by
