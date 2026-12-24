@@ -192,6 +192,11 @@ have gone, with only the answer lost, so press **Save Draft** once you are
 connected and look in **Sent** before sending it again. Attachments are not
 kept in the draft.
 
+Closing the window while an email is being sent does not stop it. You can
+write the next one meanwhile; a short notice says how the first one went. If
+it failed, what you wrote in it is gone, so keep the window open until it is
+sent if you want to be able to try again.
+
 ## Keyboard Shortcuts
 
 There are none for Reply, Reply All or Forward. The editor's own formatting

@@ -1281,6 +1281,18 @@ are still checked, by the `tsc` that runs before the worker tests.
   down by it, nothing was left to say Send may send the mail twice
   (`mayHaveGone`). `detailUnanswered.test.ts`,
   `composeUnanswered.test.ts`.
+- **The composer is one component for every message.** It can be closed while
+  a send, a save or a file being read is still going, and opened on another
+  message; what then comes back may write into it only while
+  `composerGeneration` is still the one it started under. A send that
+  finished used to empty and close the dialog somebody was writing the next
+  message in, and delete the draft open there instead of its own; a save gave
+  the next message its draft, to be written over by that one's save. `send()`
+  also takes the whole message before it waits for anything: the quoted
+  pictures are fetched first, and a reply closed meanwhile went out as a new
+  mail with what the dialog held by then. A result for a closed message is a
+  toast and nothing else; its text is not brought back when it failed.
+  `composeClosedWhileSending.test.ts`.
 - **The address book is each mailbox's own.** "Contacts", under the folders,
   lists the people the reader put there themselves; nobody is added by
   writing or being written to. A row starts a message to that person, the
