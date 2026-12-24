@@ -225,7 +225,7 @@
 
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, nextTick, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { useDateFormat } from "@/composables/useDateFormat";
@@ -359,8 +359,32 @@ const attachmentSection = ref<HTMLElement | null>(null);
 const dialogBox = ref<HTMLElement | null>(null);
 const errorBanner = ref<HTMLElement | null>(null);
 const isReadingAttachments = ref(false);
-/** Moves on each time the dialog opens or closes; see onAttachmentsChosen. */
+/**
+ * Moves on each time the dialog opens or closes. The dialog can be closed
+ * while a send, a save or a file being read is still going, and opened on
+ * another message: this component is the same one for both, so what comes
+ * back may write into it only while its own message is the one open.
+ */
 let composerGeneration = 0;
+/**
+ * The sends still going. `generation` is the dialog each may write into, and
+ * `draftId` the draft it is of. That draft opened again meanwhile is the same
+ * message and not another: free to be sent it went twice, and what was saved
+ * in it was deleted with it when the first send was done. So the send is
+ * given the new dialog, which waits for it as the first one did.
+ */
+const going = new Set<{
+	startedIn: number;
+	generation: number;
+	draftId: string | null;
+}>();
+// Left with the dialog open -- the browser's Back, out of the mailbox -- it
+// was opened again, empty, by the next mailbox; and a send going then closed
+// whatever was open there, since both share the store.
+onBeforeUnmount(() => {
+	composerGeneration += 1;
+	uiStore.closeComposeModal();
+});
 /**
  * A send from this dialog got no answer. The banner saying so stays through a
  * save, which is the very thing it asks for: taken down by it, nothing was
@@ -655,11 +679,13 @@ const closeModal = () => {
 
 // Watch for compose modal opening and pre-populate fields
 watch(isComposeModalOpen, (isOpen) => {
-	// A read from the message before is no longer this one's, and does not
-	// hold this one's Send button either.
+	// What the message before is still doing is no longer this one's, and
+	// does not hold this one's buttons either.
 	composerGeneration += 1;
 	mayHaveGone = false;
 	isReadingAttachments.value = false;
+	isLoading.value = false;
+	isSavingDraft.value = false;
 	if (isOpen) {
 		// Again each time: one may have been added on another device.
 		contactStore
@@ -690,6 +716,11 @@ watch(isComposeModalOpen, (isOpen) => {
 			subject.value = original.subject || "";
 			body.value = original.body || "";
 			draftId.value = original.id;
+			for (const sending of going) {
+				if (sending.draftId !== original.id) continue;
+				sending.generation = composerGeneration;
+				isLoading.value = true;
+			}
 			replyToId.value = original.draft_reply_to ?? null;
 		} else if (options.mode === "reply" && original) {
 			replyToId.value = original.id;
@@ -789,7 +820,17 @@ const saveDraft = async () => {
 			await api.updateDraft(mailboxId, draftId.value, draftData);
 		} else {
 			const response = await api.saveDraft(mailboxId, draftData);
-			draftId.value = response.data.id;
+			// Given to the message open by then, that one's own next save wrote
+			// over this draft.
+			if (generation === composerGeneration) {
+				draftId.value = response.data.id;
+			}
+			// Sent before the save was done: this is the draft to remove then.
+			for (const sending of going) {
+				if (sending.startedIn === generation) {
+					sending.draftId = response.data.id;
+				}
+			}
 		}
 
 		showSuccessToast(() => t("compose.draftSaved"));
@@ -805,10 +846,12 @@ const saveDraft = async () => {
 		// English as it came ("Draft not found").
 		const errorMessage = () =>
 			translateApiError(fromApi, t("compose.unexpectedError"));
-		if (!mayHaveGone) error.value = errorMessage;
+		if (generation === composerGeneration && !mayHaveGone) {
+			error.value = errorMessage;
+		}
 		showErrorToast(errorMessage);
 	} finally {
-		isSavingDraft.value = false;
+		if (generation === composerGeneration) isSavingDraft.value = false;
 	}
 };
 
@@ -821,7 +864,6 @@ const send = async () => {
 	// Nor while it is on its way: requestSubmit() does not ask whether the
 	// button is disabled, and Enter pressed again sent the mail again.
 	if (isLoading.value) return;
-	const generation = composerGeneration;
 	mayHaveGone = false;
 	error.value = null;
 	if (!currentMailbox.value) {
@@ -836,6 +878,27 @@ const send = async () => {
 		return;
 	}
 	isLoading.value = true;
+	// The whole message as it is now, before anything is waited for. The
+	// quoted pictures are fetched first, and what was read after them was the
+	// dialog's by then: closed meanwhile, a mail went out with no subject and
+	// no text, or with those of the message opened next.
+	const { mode, originalEmail } = composeOptions.value;
+	const sender = currentMailbox.value;
+	const asPlainText = isPlainText.value;
+	const written = {
+		subject: subject.value,
+		html: body.value,
+		plain: plainBody.value,
+		files: attachments.value,
+		replyToId: replyToId.value,
+	};
+	const sending = {
+		startedIn: composerGeneration,
+		generation: composerGeneration,
+		draftId: draftId.value,
+	};
+	going.add(sending);
+	const stillOpen = () => sending.generation === composerGeneration;
 	try {
 		const mailboxId = route.params.mailboxId as string;
 		// The API takes address lists as arrays; the fields hold the
@@ -845,22 +908,26 @@ const send = async () => {
 			cc: splitAddresses(cc.value),
 			bcc: splitAddresses(bcc.value),
 		};
-		const { html, pictures } = isPlainText.value
-			? { html: body.value, pictures: [] }
-			: await outgoingPictures(mailboxId, body.value);
+		const { html, pictures } = asPlainText
+			? { html: written.html, pictures: [] }
+			: await outgoingPictures(mailboxId, written.html);
 		if (
-			attachmentBytes.value + totalAttachmentBytes(pictures) >
+			totalAttachmentBytes(written.files) + totalAttachmentBytes(pictures) >
 			MAX_TOTAL_ATTACHMENT_BYTES
 		) {
-			void refuseAttachments(tooLargeMessage);
+			if (stillOpen()) {
+				void refuseAttachments(tooLargeMessage);
+			} else {
+				showErrorToast(tooLargeMessage);
+			}
 			return;
 		}
 		// Omitted entirely rather than sent as [], which the API rejects.
 		const attached =
-			attachments.value.length || pictures.length
+			written.files.length || pictures.length
 				? {
 						attachments: [
-							...attachments.value.map((att) => ({
+							...written.files.map((att) => ({
 								content: att.content,
 								filename: att.filename,
 								type: att.type,
@@ -871,44 +938,39 @@ const send = async () => {
 					}
 				: {};
 
-		const emailData = isPlainText.value
+		const emailData = asPlainText
 			? {
 					...recipients,
 					...attached,
-					from: currentMailbox.value.email,
-					subject: subject.value,
-					text: plainBody.value,
+					from: sender.email,
+					subject: written.subject,
+					text: written.plain,
 				}
 			: {
 					...recipients,
 					...attached,
-					from: currentMailbox.value.email,
-					subject: subject.value,
+					from: sender.email,
+					subject: written.subject,
 					html,
-					text: toPlainText(
-						body.value,
-						currentMailbox.value.settings?.signature,
-					),
+					text: toPlainText(written.html, sender.settings?.signature),
 				};
 
 		// Use appropriate API endpoint based on mode
 		if (
-			composeOptions.value.mode === "reply" ||
-			composeOptions.value.mode === "reply-all" ||
-			(composeOptions.value.mode === "draft" && replyToId.value)
+			mode === "reply" ||
+			mode === "reply-all" ||
+			(mode === "draft" && written.replyToId)
 		) {
 			// A resumed reply draft answers what it was written to answer.
 			const originalEmailId =
-				composeOptions.value.mode === "draft"
-					? replyToId.value
-					: composeOptions.value.originalEmail?.id;
+				mode === "draft" ? written.replyToId : originalEmail?.id;
 			if (originalEmailId) {
 				await api.replyToEmail(mailboxId, originalEmailId, emailData);
 			} else {
 				throw new ComposeError("compose.originalEmailNotFound");
 			}
-		} else if (composeOptions.value.mode === "forward") {
-			const originalEmailId = composeOptions.value.originalEmail?.id;
+		} else if (mode === "forward") {
+			const originalEmailId = originalEmail?.id;
 			if (originalEmailId) {
 				await api.forwardEmail(mailboxId, originalEmailId, emailData);
 			} else {
@@ -922,17 +984,18 @@ const send = async () => {
 		// a failed send: reported as one, the modal stayed open saying so and
 		// the obvious next press sent it a second time. The draft is left
 		// behind instead, to be deleted by hand.
-		if (draftId.value) {
-			await api.deleteEmail(mailboxId, draftId.value).catch((e) => {
+		if (sending.draftId) {
+			await api.deleteEmail(mailboxId, sending.draftId).catch((e) => {
 				console.error("Sent, but the draft could not be removed:", e);
 			});
 		}
 
-		to.value = "";
-		subject.value = "";
-		body.value = "";
-		clearAttachments();
-		closeModal();
+		// Closed by hand meanwhile, there is nothing here to empty, and what is
+		// open by now is somebody writing another message.
+		if (stillOpen()) {
+			clearAttachments();
+			closeModal();
+		}
 		showSuccessToast(() => t("compose.emailSentSuccess"));
 	} catch (e: any) {
 		// With no answer the mail may have gone all the same, so this does not
@@ -942,8 +1005,8 @@ const send = async () => {
 		if (gotNoAnswer(e)) {
 			// And a draft comes back without its attachments, so that is said
 			// where the draft is asked for.
-			const attached = attachments.value.length > 0;
-			mayHaveGone = generation === composerGeneration;
+			const attached = written.files.length > 0;
+			if (stillOpen()) mayHaveGone = true;
 			void sayUnanswered(() => {
 				const unanswered = t("compose.sendUnanswered", {
 					save: t("compose.saveDraft"),
@@ -952,7 +1015,7 @@ const send = async () => {
 				return attached
 					? `${unanswered} ${t("compose.attachmentDraftNote")}`
 					: unanswered;
-			}, generation);
+			}, sending.generation);
 			return;
 		}
 		// A refusal from the server, or one of ours by its key. Ours used to
@@ -964,10 +1027,11 @@ const send = async () => {
 			ownKey
 				? t(ownKey)
 				: translateApiError(fromApi, t("compose.unexpectedError"));
-		error.value = errorMessage;
+		if (stillOpen()) error.value = errorMessage;
 		showErrorToast(errorMessage);
 	} finally {
-		isLoading.value = false;
+		going.delete(sending);
+		if (stillOpen()) isLoading.value = false;
 	}
 };
 
