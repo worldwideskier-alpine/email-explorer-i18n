@@ -362,7 +362,7 @@
 		"originalEmailNotFound": "Messaggio originale non trovato",
 		"emailSentSuccess": "Messaggio inviato!",
 		"unexpectedError": "Si è verificato un errore imprevisto.",
-		"sendUnanswered": "Il server non ha risposto, quindi non si sa se il messaggio è stato inviato. Controlla la connessione. Prima di inviarlo di nuovo, premi “{save}”, poi guarda in “{folder}”.",
+		"sendUnanswered": "Il server non ha risposto, quindi non si sa se il messaggio è stato inviato. Controlla la connessione. Prima di inviarlo di nuovo, premi «{save}», poi guarda in «{folder}».",
 		"draftUnanswered": "Il server non ha risposto e la bozza potrebbe non essere stata salvata. Controlla la connessione e riprova.",
 		"replyQuotePrefix": "Il {date}, {sender} ha scritto:",
 		"forwardedMessage": "Messaggio inoltrato:",

@@ -234,7 +234,7 @@
   <div v-else-if="loadFailed" class="bg-white dark:bg-gray-800 max-sm:min-h-full sm:shadow-xl sm:rounded-2xl sm:border border-gray-200 dark:border-gray-700 p-16 max-sm:px-4 text-center" role="alert">
     <p class="text-gray-700 dark:text-gray-300 mb-4">{{ t("common.loadFailed") }}</p>
     <div class="flex flex-wrap justify-center gap-2">
-      <button type="button" @click="load" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+      <button ref="retryButton" type="button" @click="tryAgain" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
         {{ t("common.retry") }}
       </button>
       <button type="button" @click="goToList" class="px-4 py-2 text-indigo-700 bg-indigo-50 rounded-md hover:bg-indigo-100 dark:text-indigo-300 dark:bg-gray-700 dark:hover:bg-gray-600">
@@ -271,7 +271,14 @@
 
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import ContactDialog from "@/components/ContactDialog.vue";
@@ -561,6 +568,15 @@ const load = async () => {
 	}
 };
 onMounted(load);
+
+const retryButton = ref<HTMLButtonElement | null>(null);
+/** The spinner takes the button away while it asks, and the keyboard's place
+ * with it: given back when the button is there again. */
+const tryAgain = async () => {
+	await load();
+	await nextTick();
+	retryButton.value?.focus();
+};
 
 /**
  * Runs an action on this message and says so when it fails. These used to be

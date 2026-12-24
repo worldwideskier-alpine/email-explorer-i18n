@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp, h, nextTick } from "vue";
 import { createMemoryHistory, createRouter, RouterView } from "vue-router";
+import { useToast } from "@/composables/useToast";
 import { englishWith } from "@/testing/english";
 
 /**
@@ -22,6 +23,7 @@ vi.mock("@/services/api", () => ({
 	default: {
 		sendEmail: (...a: unknown[]) => sendEmail(...a),
 		saveDraft: (...a: unknown[]) => saveDraft(...a),
+		updateDraft: vi.fn(async () => ({ data: { id: "d1" } })),
 	},
 }));
 
@@ -45,6 +47,7 @@ beforeEach(() => {
 	sendEmail.mockReset();
 	saveDraft.mockReset();
 	shown.length = 0;
+	useToast().toasts.value = [];
 	Element.prototype.scrollIntoView = function (this: Element) {
 		shown.push(this.textContent);
 	};
@@ -107,13 +110,15 @@ const send = async () => {
 	await settle();
 };
 const save = async () => {
-	(
-		[...host.querySelectorAll("button")].find((b) =>
-			b.textContent?.includes("Save Draft"),
-		) as HTMLButtonElement
-	).click();
+	labelled("Save Draft").click();
 	await settle();
 };
+const banner = () => host.querySelector("form [role=alert]")?.textContent ?? "";
+const labelled = (label: string) =>
+	[...host.querySelectorAll("button")].find((b) =>
+		b.textContent?.includes(label),
+	) as HTMLButtonElement;
+const NOT_KNOWN = "it is not known whether the email was sent";
 const UNEXPECTED = "An unexpected error occurred.";
 
 describe("a send with no answer", () => {
@@ -131,8 +136,83 @@ describe("a send with no answer", () => {
 		expect((host.querySelector("#subject") as HTMLTextAreaElement).value).toBe(
 			"Kept",
 		);
+		const submit = host.querySelector("form button[type=submit]");
+		expect((submit as HTMLButtonElement).disabled).toBe(false);
+		expect(labelled("Save Draft").disabled).toBe(false);
 		// On a phone the banner is above what is being written.
 		expect(shown.join()).toContain("The server did not answer");
+	});
+
+	/**
+	 * The banner asks for a draft first; taken down by that very save, nothing
+	 * was left to say that Send may send the mail twice.
+	 */
+	it("goes on saying so once the draft is saved, or is not", async () => {
+		sendEmail.mockRejectedValue(offline());
+		await openComposer();
+		await send();
+		for (const failure of [offline(), refused("No such thing")]) {
+			saveDraft.mockRejectedValueOnce(failure);
+			await save();
+			expect(banner()).toContain(NOT_KNOWN);
+		}
+		saveDraft.mockResolvedValue({ data: { id: "d1" } });
+		await save();
+		expect(saveDraft).toHaveBeenCalledTimes(3);
+		expect(banner()).toContain(NOT_KNOWN);
+		// Sent again, it is the new answer that counts.
+		sendEmail.mockRejectedValue(refused("No such thing"));
+		await send();
+		expect(banner()).toContain(UNEXPECTED);
+		expect(banner()).not.toContain(NOT_KNOWN);
+		// And that one goes with the next save, as any other does.
+		await save();
+		expect(banner()).toBe("");
+	});
+
+	it("is not said of the next message", async () => {
+		let fail = (_: unknown) => {};
+		sendEmail.mockReturnValue(
+			new Promise((_resolve, reject) => {
+				fail = reject;
+			}),
+		);
+		await openComposer();
+		await send();
+		labelled("Cancel").click();
+		await settle();
+		const { useUIStore } = await import("@/stores/ui");
+		useUIStore().openComposeModal({ mode: "new" } as never);
+		await settle();
+		fail(offline());
+		await settle();
+		expect(banner()).toBe("");
+		expect(
+			useToast().toasts.value.map(({ message }) =>
+				typeof message === "string" ? message : message(),
+			),
+		).toEqual([expect.stringContaining(NOT_KNOWN)]);
+		// Nor does it hold a banner of that message's own.
+		saveDraft.mockRejectedValue(refused("No such thing"));
+		await save();
+		expect(banner()).toContain(UNEXPECTED);
+	});
+
+	it("says a draft leaves the attachments behind, when there are any", async () => {
+		sendEmail.mockRejectedValue(offline());
+		await openComposer();
+		await send();
+		expect(banner()).not.toContain("attachments");
+		const picker = host.querySelector("input[type=file]") as HTMLInputElement;
+		Object.defineProperty(picker, "files", {
+			value: [new File(["x"], "a.txt", { type: "text/plain" })],
+		});
+		picker.dispatchEvent(new Event("change"));
+		await settle();
+		await settle();
+		await send();
+		expect(banner()).toContain(NOT_KNOWN);
+		expect(banner()).toContain("A saved draft does not keep attachments.");
 	});
 
 	it("is told from a refusal and from a fault of our own", async () => {

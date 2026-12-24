@@ -1277,7 +1277,9 @@ are still checked, by the `tsc` that runs before the worker tests.
   known, and to save a draft and look in Sent before sending again -- a draft
   first, because closing the composer throws the text away. That banner is
   brought into view, since the reader is below it when they press Send
-  (`sayUnanswered`, `ComposeEmail.vue`). `detailUnanswered.test.ts`,
+  (`sayUnanswered`, `ComposeEmail.vue`), and stays through that save: taken
+  down by it, nothing was left to say Send may send the mail twice
+  (`mayHaveGone`). `detailUnanswered.test.ts`,
   `composeUnanswered.test.ts`.
 - **The address book is each mailbox's own.** "Contacts", under the folders,
   lists the people the reader put there themselves; nobody is added by

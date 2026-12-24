@@ -362,7 +362,7 @@
 		"originalEmailNotFound": "Den oprindelige besked blev ikke fundet",
 		"emailSentSuccess": "Beskeden er sendt!",
 		"unexpectedError": "Der opstod en uventet fejl.",
-		"sendUnanswered": "Serveren svarede ikke, så det vides ikke, om beskeden blev sendt. Tjek forbindelsen. Tryk på “{save}”, og kig derefter i “{folder}”, før du sender igen.",
+		"sendUnanswered": "Serveren svarede ikke, så det vides ikke, om beskeden blev sendt. Tjek forbindelsen. Tryk på »{save}«, og kig derefter i »{folder}«, før du sender igen.",
 		"draftUnanswered": "Serveren svarede ikke, så kladden er måske ikke gemt. Tjek forbindelsen, og prøv igen.",
 		"replyQuotePrefix": "Den {date} skrev {sender}:",
 		"forwardedMessage": "Videresendt besked:",

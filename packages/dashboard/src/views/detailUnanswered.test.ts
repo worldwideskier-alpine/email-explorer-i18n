@@ -153,6 +153,16 @@ describe("a message that does not load", () => {
 		expect(host.textContent).not.toContain(COULD_NOT);
 	});
 
+	it("keeps the keyboard's place when trying again fails too", async () => {
+		getEmail.mockRejectedValue(new AxiosError("Network Error"));
+		await open();
+		button("Try again").focus();
+		button("Try again").click();
+		await settle();
+		expect(getEmail).toHaveBeenCalledTimes(2);
+		expect(document.activeElement).toBe(button("Try again"));
+	});
+
 	it("leaves a way back to the list", async () => {
 		getEmail.mockRejectedValue(new AxiosError("Network Error"));
 		const router = await open();
