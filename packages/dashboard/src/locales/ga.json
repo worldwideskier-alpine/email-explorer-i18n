@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Níor aimsíodh an bhunteachtaireacht",
 		"emailSentSuccess": "Seoladh an teachtaireacht.",
 		"unexpectedError": "Tharla earráid gan choinne.",
+		"sendUnanswered": "Níor fhreagair an freastalaí, mar sin níl a fhios ar seoladh an teachtaireacht. Seiceáil do cheangal. Sula seolann tú arís í, brúigh “{save}”, agus ansin féach in “{folder}”.",
+		"draftUnanswered": "Níor fhreagair an freastalaí, agus b'fhéidir nár sábháladh an dréacht. Seiceáil do cheangal agus bain triail eile as.",
 		"replyQuotePrefix": "Ar {date}, scríobh {sender}:",
 		"forwardedMessage": "Teachtaireacht curtha ar aghaidh:",
 		"forwardFrom": "Ó:",

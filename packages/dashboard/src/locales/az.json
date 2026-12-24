@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Orijinal məktub tapılmadı",
 		"emailSentSuccess": "Məktub uğurla göndərildi.",
 		"unexpectedError": "Gözlənilməz xəta baş verdi.",
+		"sendUnanswered": "Server cavab vermədi, ona görə məktubun göndərilib-göndərilmədiyi bilinmir. Bağlantını yoxlayın. Yenidən göndərməzdən əvvəl “{save}” düyməsini basın, sonra “{folder}” qovluğuna baxın.",
+		"draftUnanswered": "Server cavab vermədi, qaralama saxlanılmamış ola bilər. Bağlantını yoxlayın və yenidən cəhd edin.",
 		"replyQuotePrefix": "{date} tarixində {sender} yazdı:",
 		"forwardedMessage": "Yönləndirilmiş məktub:",
 		"forwardFrom": "Kimdən:",

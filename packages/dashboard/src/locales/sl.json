@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Izvirnega sporočila ni bilo mogoče najti",
 		"emailSentSuccess": "Sporočilo je poslano.",
 		"unexpectedError": "Prišlo je do nepričakovane napake.",
+		"sendUnanswered": "Strežnik ni odgovoril, zato ni znano, ali je bilo sporočilo poslano. Preverite povezavo. Pred ponovnim pošiljanjem pritisnite »{save}«, nato poglejte v mapo »{folder}«.",
+		"draftUnanswered": "Strežnik ni odgovoril, zato osnutek morda ni shranjen. Preverite povezavo in poskusite znova.",
 		"replyQuotePrefix": "Dne {date} je {sender} napisal:",
 		"forwardedMessage": "Posredovano sporočilo:",
 		"forwardFrom": "Od:",

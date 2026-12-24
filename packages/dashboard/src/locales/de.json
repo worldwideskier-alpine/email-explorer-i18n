@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Ursprüngliche E-Mail nicht gefunden",
 		"emailSentSuccess": "E-Mail erfolgreich gesendet!",
 		"unexpectedError": "Ein unerwarteter Fehler ist aufgetreten.",
+		"sendUnanswered": "Der Server hat nicht geantwortet. Daher ist nicht bekannt, ob die E-Mail gesendet wurde. Prüfen Sie die Verbindung. Klicken Sie vor dem erneuten Senden auf „{save}“ und sehen Sie dann unter „{folder}“ nach.",
+		"draftUnanswered": "Der Server hat nicht geantwortet. Der Entwurf wurde möglicherweise nicht gespeichert. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
 		"replyQuotePrefix": "Am {date} schrieb {sender}:",
 		"forwardedMessage": "Weitergeleitete Nachricht:",
 		"forwardFrom": "Von:",

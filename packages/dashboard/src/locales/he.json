@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "ההודעה המקורית לא נמצאה",
 		"emailSentSuccess": "ההודעה נשלחה.",
 		"unexpectedError": "אירעה שגיאה לא צפויה.",
+		"sendUnanswered": "השרת לא השיב, ולכן לא ידוע אם ההודעה נשלחה. בדקו את החיבור. לפני שליחה חוזרת, לחצו על „{save}” ואז בדקו בתיקייה „{folder}”.",
+		"draftUnanswered": "השרת לא השיב, וייתכן שהטיוטה לא נשמרה. בדקו את החיבור ונסו שוב.",
 		"replyQuotePrefix": "ב-{date}, {sender} כתב:",
 		"forwardedMessage": "הודעה שהועברה:",
 		"forwardFrom": "מאת:",

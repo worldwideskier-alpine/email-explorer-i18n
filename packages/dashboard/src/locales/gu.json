@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "મૂળ ઈમેલ મળ્યો નહીં",
 		"emailSentSuccess": "ઈમેલ મોકલાયો.",
 		"unexpectedError": "અણધારી ભૂલ થઈ.",
+		"sendUnanswered": "સર્વરે જવાબ આપ્યો નહીં, તેથી ઈમેલ મોકલાયો કે નહીં તે ખબર નથી. કનેક્શન તપાસો. ફરી મોકલતાં પહેલાં “{save}” દબાવો, પછી “{folder}” માં જુઓ.",
+		"draftUnanswered": "સર્વરે જવાબ આપ્યો નહીં, તેથી કાચી નકલ કદાચ સચવાઈ નથી. કનેક્શન તપાસો અને ફરી પ્રયાસ કરો.",
 		"replyQuotePrefix": "{date} ના રોજ {sender} એ લખ્યું:",
 		"forwardedMessage": "આગળ મોકલેલો સંદેશો:",
 		"forwardFrom": "તરફથી:",

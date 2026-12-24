@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Mesajul original nu a fost găsit",
 		"emailSentSuccess": "Mesajul a fost trimis.",
 		"unexpectedError": "A apărut o eroare neașteptată.",
+		"sendUnanswered": "Serverul nu a răspuns, așa că nu se știe dacă mesajul a fost trimis. Verificați conexiunea. Înainte de a-l trimite din nou, apăsați „{save}”, apoi uitați-vă în „{folder}”.",
+		"draftUnanswered": "Serverul nu a răspuns, iar ciorna poate să nu fi fost salvată. Verificați conexiunea și încercați din nou.",
 		"replyQuotePrefix": "În data de {date}, {sender} a scris:",
 		"forwardedMessage": "Mesaj redirecționat:",
 		"forwardFrom": "De la:",

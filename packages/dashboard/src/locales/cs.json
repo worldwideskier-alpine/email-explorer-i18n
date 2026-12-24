@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Původní e-mail nebyl nalezen",
 		"emailSentSuccess": "E-mail byl úspěšně odeslán.",
 		"unexpectedError": "Došlo k neočekávané chybě.",
+		"sendUnanswered": "Server neodpověděl, proto není jasné, zda byl e-mail odeslán. Zkontrolujte připojení. Než ho odešlete znovu, stiskněte „{save}“ a pak se podívejte do složky „{folder}“.",
+		"draftUnanswered": "Server neodpověděl a koncept se možná neuložil. Zkontrolujte připojení a zkuste to znovu.",
 		"replyQuotePrefix": "Dne {date} napsal(a) {sender}:",
 		"forwardedMessage": "Přeposlaná zpráva:",
 		"forwardFrom": "Od:",

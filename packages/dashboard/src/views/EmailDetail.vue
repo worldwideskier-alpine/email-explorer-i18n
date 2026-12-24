@@ -229,6 +229,20 @@
     </svg>
   </div>
 
+  <!-- Not the panel below: a message that could not be asked for, with no
+       network say, was told to its reader as deleted. -->
+  <div v-else-if="loadFailed" class="bg-white dark:bg-gray-800 max-sm:min-h-full sm:shadow-xl sm:rounded-2xl sm:border border-gray-200 dark:border-gray-700 p-16 max-sm:px-4 text-center" role="alert">
+    <p class="text-gray-700 dark:text-gray-300 mb-4">{{ t("common.loadFailed") }}</p>
+    <div class="flex flex-wrap justify-center gap-2">
+      <button ref="retryButton" type="button" @click="tryAgain" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700">
+        {{ t("common.retry") }}
+      </button>
+      <button type="button" @click="goToList" class="px-4 py-2 text-indigo-700 bg-indigo-50 rounded-md hover:bg-indigo-100 dark:text-indigo-300 dark:bg-gray-700 dark:hover:bg-gray-600">
+        {{ t("emailDetail.notFoundBackToList") }}
+      </button>
+    </div>
+  </div>
+
   <!-- Reached by opening a message that has since been deleted, typically via
        the browser's back button. -->
   <div v-else class="bg-white dark:bg-gray-800 max-sm:min-h-full sm:shadow-xl sm:rounded-2xl sm:border border-gray-200 dark:border-gray-700 p-16 text-center">
@@ -257,7 +271,14 @@
 
 <script setup lang="ts">
 import { storeToRefs } from "pinia";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import {
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	watch,
+} from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import ContactDialog from "@/components/ContactDialog.vue";
@@ -507,6 +528,8 @@ const formatBytes = (bytes: number, decimals = 2) => {
 };
 
 const isLoading = ref(true);
+/** The message could not be asked for, which is not that it is gone. */
+const loadFailed = ref(false);
 
 /**
  * Leaves this message behind without adding a history entry, so the browser's
@@ -519,16 +542,19 @@ const goToList = () => {
 	});
 };
 
-onMounted(async () => {
+const load = async () => {
 	const mailboxId = route.params.mailboxId as string;
 	const emailId = route.params.id as string;
 
 	isLoading.value = true;
+	loadFailed.value = false;
 	try {
 		await emailStore.fetchEmail(mailboxId, emailId);
-	} catch {
+	} catch (e: any) {
 		// Deleted since it was last opened: fetchEmail has already cleared the
-		// previous message, so the not-found panel takes over.
+		// previous message, so the not-found panel takes over. Only a 404 says
+		// so; with any other answer, or none, the message may well be there.
+		loadFailed.value = e?.response?.status !== 404;
 	} finally {
 		isLoading.value = false;
 	}
@@ -540,7 +566,17 @@ onMounted(async () => {
 	if (email.value && !email.value.read) {
 		emailStore.updateEmail(mailboxId, emailId, { read: true }).catch(() => {});
 	}
-});
+};
+onMounted(load);
+
+const retryButton = ref<HTMLButtonElement | null>(null);
+/** The spinner takes the button away while it asks, and the keyboard's place
+ * with it: given back when the button is there again. */
+const tryAgain = async () => {
+	await load();
+	await nextTick();
+	retryButton.value?.focus();
+};
 
 /**
  * Runs an action on this message and says so when it fails. These used to be

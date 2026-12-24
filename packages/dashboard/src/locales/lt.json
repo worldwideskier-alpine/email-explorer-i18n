@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Pradinis laiškas nerastas",
 		"emailSentSuccess": "Laiškas išsiųstas.",
 		"unexpectedError": "Įvyko netikėta klaida.",
+		"sendUnanswered": "Serveris neatsakė, todėl nežinoma, ar laiškas išsiųstas. Patikrinkite ryšį. Prieš siųsdami dar kartą paspauskite „{save}“, tada pažiūrėkite aplanke „{folder}“.",
+		"draftUnanswered": "Serveris neatsakė, todėl juodraštis galėjo būti neįrašytas. Patikrinkite ryšį ir bandykite dar kartą.",
 		"replyQuotePrefix": "{date} {sender} rašė:",
 		"forwardedMessage": "Persiųstas laiškas:",
 		"forwardFrom": "Nuo:",

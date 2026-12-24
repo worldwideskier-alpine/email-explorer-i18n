@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Upprunalegi pósturinn fannst ekki",
 		"emailSentSuccess": "Pósturinn var sendur.",
 		"unexpectedError": "Óvænt villa kom upp.",
+		"sendUnanswered": "Þjónninn svaraði ekki og því er ekki vitað hvort pósturinn var sendur. Athugaðu tenginguna. Áður en þú sendir aftur skaltu ýta á „{save}“ og líta svo í „{folder}“.",
+		"draftUnanswered": "Þjónninn svaraði ekki og drögin voru hugsanlega ekki vistuð. Athugaðu tenginguna og reyndu aftur.",
 		"replyQuotePrefix": "Þann {date} skrifaði {sender}:",
 		"forwardedMessage": "Áframsent skeyti:",
 		"forwardFrom": "Frá:",

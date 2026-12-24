@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "找不到原邮件",
 		"emailSentSuccess": "邮件已发送。",
 		"unexpectedError": "发生了意料之外的错误。",
+		"sendUnanswered": "服务器没有响应，无法确认邮件是否已发送。请检查网络连接。重新发送之前，请先点击“{save}”，再查看“{folder}”。",
+		"draftUnanswered": "服务器没有响应，草稿可能没有保存。请检查网络连接后重试。",
 		"replyQuotePrefix": "在 {date}，{sender} 写道：",
 		"forwardedMessage": "转发的邮件：",
 		"forwardFrom": "发件人：",

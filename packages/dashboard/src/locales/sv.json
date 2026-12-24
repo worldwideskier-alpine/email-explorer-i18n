@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Originalmeddelandet hittades inte",
 		"emailSentSuccess": "Meddelandet är skickat!",
 		"unexpectedError": "Ett oväntat fel inträffade.",
+		"sendUnanswered": "Servern svarade inte, så det är inte känt om meddelandet skickades. Kontrollera anslutningen. Innan du skickar igen trycker du på ”{save}” och tittar sedan i ”{folder}”.",
+		"draftUnanswered": "Servern svarade inte, så utkastet kanske inte sparades. Kontrollera anslutningen och försök igen.",
 		"replyQuotePrefix": "Den {date} skrev {sender}:",
 		"forwardedMessage": "Vidarebefordrat meddelande:",
 		"forwardFrom": "Från:",

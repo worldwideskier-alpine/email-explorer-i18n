@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Sākotnējā vēstule nav atrasta",
 		"emailSentSuccess": "Vēstule ir nosūtīta.",
 		"unexpectedError": "Radās neparedzēta kļūda.",
+		"sendUnanswered": "Serveris neatbildēja, tāpēc nav zināms, vai vēstule ir nosūtīta. Pārbaudiet savienojumu. Pirms sūtāt vēlreiz, nospiediet “{save}” un pēc tam ieskatieties mapē “{folder}”.",
+		"draftUnanswered": "Serveris neatbildēja, un melnraksts, iespējams, nav saglabāts. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
 		"replyQuotePrefix": "{date} {sender} rakstīja:",
 		"forwardedMessage": "Pārsūtītais ziņojums:",
 		"forwardFrom": "No:",

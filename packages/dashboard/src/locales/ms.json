@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "E-mel asal tidak dijumpai",
 		"emailSentSuccess": "E-mel telah dihantar.",
 		"unexpectedError": "Ralat yang tidak dijangka berlaku.",
+		"sendUnanswered": "Pelayan tidak menjawab, jadi tidak diketahui sama ada e-mel telah dihantar. Semak sambungan anda. Sebelum menghantar semula, tekan “{save}”, kemudian lihat dalam “{folder}”.",
+		"draftUnanswered": "Pelayan tidak menjawab, jadi draf mungkin belum disimpan. Semak sambungan anda dan cuba lagi.",
 		"replyQuotePrefix": "Pada {date}, {sender} menulis:",
 		"forwardedMessage": "Mesej yang dikirim ke hadapan:",
 		"forwardFrom": "Daripada:",

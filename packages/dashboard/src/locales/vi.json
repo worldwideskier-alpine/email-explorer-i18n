@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Không tìm thấy email gốc",
 		"emailSentSuccess": "Đã gửi email.",
 		"unexpectedError": "Đã xảy ra lỗi ngoài dự kiến.",
+		"sendUnanswered": "Máy chủ không phản hồi nên không rõ email đã được gửi hay chưa. Hãy kiểm tra kết nối. Trước khi gửi lại, hãy nhấn “{save}”, rồi xem trong “{folder}”.",
+		"draftUnanswered": "Máy chủ không phản hồi nên bản nháp có thể chưa được lưu. Hãy kiểm tra kết nối rồi thử lại.",
 		"replyQuotePrefix": "Vào {date}, {sender} đã viết:",
 		"forwardedMessage": "Thư được chuyển tiếp:",
 		"forwardFrom": "Từ:",

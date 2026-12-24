@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "元のメールが見つかりません",
 		"emailSentSuccess": "メールを送信しました！",
 		"unexpectedError": "予期しないエラーが発生しました。",
+		"sendUnanswered": "サーバーから応答がなく、送信できたか確認できませんでした。接続を確認してください。送り直す前に、「{save}」を押してから「{folder}」をお確かめください。",
+		"draftUnanswered": "サーバーから応答がなく、下書きを保存できていない可能性があります。接続を確認して、もう一度お試しください。",
 		"replyQuotePrefix": "{date}、{sender} が書きました:",
 		"forwardedMessage": "転送されたメッセージ:",
 		"forwardFrom": "差出人:",

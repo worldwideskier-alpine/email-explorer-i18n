@@ -237,7 +237,7 @@ import { useEmailStore } from "@/stores/emails";
 import { useMailboxStore } from "@/stores/mailboxes";
 import { useUIStore } from "@/stores/ui";
 import { splitAddresses, uniqueAddresses } from "@/utils/addresses";
-import { translateApiError } from "@/utils/apiError";
+import { gotNoAnswer, translateApiError } from "@/utils/apiError";
 import {
 	fileToAttachment,
 	formatBytes,
@@ -361,6 +361,12 @@ const errorBanner = ref<HTMLElement | null>(null);
 const isReadingAttachments = ref(false);
 /** Moves on each time the dialog opens or closes; see onAttachmentsChosen. */
 let composerGeneration = 0;
+/**
+ * A send from this dialog got no answer. The banner saying so stays through a
+ * save, which is the very thing it asks for: taken down by it, nothing was
+ * left to say that pressing Send again may send the mail twice.
+ */
+let mayHaveGone = false;
 const attachmentBytes = computed(() => totalAttachmentBytes(attachments.value));
 const attachmentsTooLarge = computed(
 	() => attachmentBytes.value > MAX_TOTAL_ATTACHMENT_BYTES,
@@ -378,6 +384,26 @@ const attachmentsTooLarge = computed(
 async function refuseAttachments(message: () => string) {
 	error.value = message;
 	await nextTick();
+	if (!bannerInSight()) showErrorToast(message);
+}
+
+/**
+ * A request that got no answer, said in the banner, and the banner brought
+ * into view: what it says is needed for longer than a toast's three seconds.
+ * On a phone the reader is down at the message when they press Send, the
+ * banner is above it, and once the toast went nothing on the screen said the
+ * mail might have gone -- only Send, to be pressed again.
+ */
+async function sayUnanswered(message: () => string, generation: number) {
+	// The dialog was closed meanwhile, and may be open on another message,
+	// which a banner here would be about.
+	if (generation !== composerGeneration) {
+		showErrorToast(message);
+		return;
+	}
+	error.value = message;
+	await nextTick();
+	errorBanner.value?.scrollIntoView?.({ block: "start" });
 	if (!bannerInSight()) showErrorToast(message);
 }
 
@@ -632,6 +658,7 @@ watch(isComposeModalOpen, (isOpen) => {
 	// A read from the message before is no longer this one's, and does not
 	// hold this one's Send button either.
 	composerGeneration += 1;
+	mayHaveGone = false;
 	isReadingAttachments.value = false;
 	if (isOpen) {
 		// Again each time: one may have been added on another device.
@@ -731,7 +758,8 @@ watch(isPlainText, (usePlainText) => {
 });
 
 const saveDraft = async () => {
-	error.value = null;
+	const generation = composerGeneration;
+	if (!mayHaveGone) error.value = null;
 	if (!currentMailbox.value) {
 		error.value = () => t("compose.noMailboxSelected");
 		return;
@@ -766,12 +794,18 @@ const saveDraft = async () => {
 
 		showSuccessToast(() => t("compose.draftSaved"));
 	} catch (e: any) {
+		if (gotNoAnswer(e)) {
+			const unanswered = () => t("compose.draftUnanswered");
+			if (mayHaveGone) showErrorToast(unanswered);
+			else void sayUnanswered(unanswered, generation);
+			return;
+		}
 		const fromApi = e.response?.data?.error;
 		// Through the catalogue like every other refusal; it was the server's
 		// English as it came ("Draft not found").
 		const errorMessage = () =>
 			translateApiError(fromApi, t("compose.unexpectedError"));
-		error.value = errorMessage;
+		if (!mayHaveGone) error.value = errorMessage;
 		showErrorToast(errorMessage);
 	} finally {
 		isSavingDraft.value = false;
@@ -787,6 +821,8 @@ const send = async () => {
 	// Nor while it is on its way: requestSubmit() does not ask whether the
 	// button is disabled, and Enter pressed again sent the mail again.
 	if (isLoading.value) return;
+	const generation = composerGeneration;
+	mayHaveGone = false;
 	error.value = null;
 	if (!currentMailbox.value) {
 		error.value = () => t("compose.noMailboxSelected");
@@ -899,6 +935,26 @@ const send = async () => {
 		closeModal();
 		showSuccessToast(() => t("compose.emailSentSuccess"));
 	} catch (e: any) {
+		// With no answer the mail may have gone all the same, so this does not
+		// say it was not sent: pressed again, it would go twice. It sends the
+		// reader to the Sent folder by way of a draft, since closing the
+		// dialog to look there throws away what was written.
+		if (gotNoAnswer(e)) {
+			// And a draft comes back without its attachments, so that is said
+			// where the draft is asked for.
+			const attached = attachments.value.length > 0;
+			mayHaveGone = generation === composerGeneration;
+			void sayUnanswered(() => {
+				const unanswered = t("compose.sendUnanswered", {
+					save: t("compose.saveDraft"),
+					folder: t("sidebar.sent"),
+				});
+				return attached
+					? `${unanswered} ${t("compose.attachmentDraftNote")}`
+					: unanswered;
+			}, generation);
+			return;
+		}
 		// A refusal from the server, or one of ours by its key. Ours used to
 		// be thrown translated and then dropped here, which read only the
 		// server's answer, so the reason became "an unexpected error".
