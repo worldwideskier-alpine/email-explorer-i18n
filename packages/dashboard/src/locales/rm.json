@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "L'e-mail original n'è betg vegnì chattà",
 		"emailSentSuccess": "L'e-mail è vegnì tramess.",
 		"unexpectedError": "Ina errur nunspetgada è succedida.",
+		"sendUnanswered": "Il server n'ha betg respundì, perquai n'è betg enconuschent, sche l'e-mail è vegnì tramess. Controllai la connexiun. Avant che trametter anc ina giada, smatgai sin «{save}» e guardai lura en «{folder}».",
+		"draftUnanswered": "Il server n'ha betg respundì ed il sboz n'è forsa betg vegnì memorisà. Controllai la connexiun e empruvai anc ina giada.",
 		"replyQuotePrefix": "Ils {date} ha {sender} scrit:",
 		"forwardedMessage": "Messadi renvià:",
 		"forwardFrom": "Da:",

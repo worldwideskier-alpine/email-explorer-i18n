@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Izvorna poruka nije pronađena",
 		"emailSentSuccess": "Poruka je poslana.",
 		"unexpectedError": "Došlo je do neočekivane pogreške.",
+		"sendUnanswered": "Poslužitelj nije odgovorio, pa se ne zna je li poruka poslana. Provjerite vezu. Prije ponovnog slanja pritisnite „{save}”, a zatim provjerite „{folder}”.",
+		"draftUnanswered": "Poslužitelj nije odgovorio, pa skica možda nije spremljena. Provjerite vezu i pokušajte ponovno.",
 		"replyQuotePrefix": "Dana {date} {sender} je napisao:",
 		"forwardedMessage": "Proslijeđena poruka:",
 		"forwardFrom": "Šalje:",

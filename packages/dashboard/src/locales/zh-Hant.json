@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "找不到原始郵件",
 		"emailSentSuccess": "郵件已寄送。",
 		"unexpectedError": "發生了意料之外的錯誤。",
+		"sendUnanswered": "伺服器沒有回應，無法確認郵件是否已寄出。請檢查網路連線。重新寄送之前，請先按「{save}」，再查看「{folder}」。",
+		"draftUnanswered": "伺服器沒有回應，草稿可能沒有儲存。請檢查網路連線後再試一次。",
 		"replyQuotePrefix": "於 {date}，{sender} 寫道：",
 		"forwardedMessage": "轉寄的郵件：",
 		"forwardFrom": "寄件者：",

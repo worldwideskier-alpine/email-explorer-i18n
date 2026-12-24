@@ -237,7 +237,7 @@ import { useEmailStore } from "@/stores/emails";
 import { useMailboxStore } from "@/stores/mailboxes";
 import { useUIStore } from "@/stores/ui";
 import { splitAddresses, uniqueAddresses } from "@/utils/addresses";
-import { translateApiError } from "@/utils/apiError";
+import { gotNoAnswer, translateApiError } from "@/utils/apiError";
 import {
 	fileToAttachment,
 	formatBytes,
@@ -378,6 +378,20 @@ const attachmentsTooLarge = computed(
 async function refuseAttachments(message: () => string) {
 	error.value = message;
 	await nextTick();
+	if (!bannerInSight()) showErrorToast(message);
+}
+
+/**
+ * A request that got no answer, said in the banner, and the banner brought
+ * into view: what it says is needed for longer than a toast's three seconds.
+ * On a phone the reader is down at the message when they press Send, the
+ * banner is above it, and once the toast went nothing on the screen said the
+ * mail might have gone -- only Send, to be pressed again.
+ */
+async function sayUnanswered(message: () => string) {
+	error.value = message;
+	await nextTick();
+	errorBanner.value?.scrollIntoView?.({ block: "start" });
 	if (!bannerInSight()) showErrorToast(message);
 }
 
@@ -766,6 +780,10 @@ const saveDraft = async () => {
 
 		showSuccessToast(() => t("compose.draftSaved"));
 	} catch (e: any) {
+		if (gotNoAnswer(e)) {
+			void sayUnanswered(() => t("compose.draftUnanswered"));
+			return;
+		}
 		const fromApi = e.response?.data?.error;
 		// Through the catalogue like every other refusal; it was the server's
 		// English as it came ("Draft not found").
@@ -899,6 +917,19 @@ const send = async () => {
 		closeModal();
 		showSuccessToast(() => t("compose.emailSentSuccess"));
 	} catch (e: any) {
+		// With no answer the mail may have gone all the same, so this does not
+		// say it was not sent: pressed again, it would go twice. It sends the
+		// reader to the Sent folder by way of a draft, since closing the
+		// dialog to look there throws away what was written.
+		if (gotNoAnswer(e)) {
+			void sayUnanswered(() =>
+				t("compose.sendUnanswered", {
+					save: t("compose.saveDraft"),
+					folder: t("sidebar.sent"),
+				}),
+			);
+			return;
+		}
 		// A refusal from the server, or one of ours by its key. Ours used to
 		// be thrown translated and then dropped here, which read only the
 		// server's answer, so the reason became "an unexpected error".

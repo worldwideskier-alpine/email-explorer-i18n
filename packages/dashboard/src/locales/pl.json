@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Nie znaleziono oryginalnej wiadomości",
 		"emailSentSuccess": "Wiadomość wysłana!",
 		"unexpectedError": "Wystąpił nieoczekiwany błąd.",
+		"sendUnanswered": "Serwer nie odpowiedział, więc nie wiadomo, czy wiadomość została wysłana. Sprawdź połączenie. Zanim wyślesz ją ponownie, naciśnij „{save}”, a potem zajrzyj do folderu „{folder}”.",
+		"draftUnanswered": "Serwer nie odpowiedział i wersja robocza mogła nie zostać zapisana. Sprawdź połączenie i spróbuj ponownie.",
 		"replyQuotePrefix": "Dnia {date} {sender} napisał:",
 		"forwardedMessage": "Wiadomość przekazana dalej:",
 		"forwardFrom": "Od:",

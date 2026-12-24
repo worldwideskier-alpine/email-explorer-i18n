@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Mensagem original não encontrada",
 		"emailSentSuccess": "Mensagem enviada!",
 		"unexpectedError": "Ocorreu um erro inesperado.",
+		"sendUnanswered": "O servidor não respondeu, por isso não se sabe se a mensagem foi enviada. Verifique a ligação. Antes de enviar novamente, prima «{save}» e depois veja em «{folder}».",
+		"draftUnanswered": "O servidor não respondeu e o rascunho pode não ter sido guardado. Verifique a ligação e tente novamente.",
 		"replyQuotePrefix": "A {date}, {sender} escreveu:",
 		"forwardedMessage": "Mensagem reencaminhada:",
 		"forwardFrom": "De:",

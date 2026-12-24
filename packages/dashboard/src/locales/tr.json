@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Özgün e-posta bulunamadı",
 		"emailSentSuccess": "E-posta başarıyla gönderildi.",
 		"unexpectedError": "Beklenmeyen bir hata oluştu.",
+		"sendUnanswered": "Sunucu yanıt vermedi, bu yüzden e-postanın gönderilip gönderilmediği bilinmiyor. Bağlantınızı kontrol edin. Yeniden göndermeden önce “{save}” düğmesine basın, ardından “{folder}” klasörüne bakın.",
+		"draftUnanswered": "Sunucu yanıt vermedi, taslak kaydedilmemiş olabilir. Bağlantınızı kontrol edip tekrar deneyin.",
 		"replyQuotePrefix": "{date} tarihinde {sender} şunu yazdı:",
 		"forwardedMessage": "İletilen ileti:",
 		"forwardFrom": "Kimden:",

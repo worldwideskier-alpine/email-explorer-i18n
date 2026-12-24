@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Alkuperäistä viestiä ei löytynyt",
 		"emailSentSuccess": "Viesti lähetetty!",
 		"unexpectedError": "Tapahtui odottamaton virhe.",
+		"sendUnanswered": "Palvelin ei vastannut, joten ei tiedetä, lähetettiinkö viesti. Tarkista yhteys. Ennen kuin lähetät uudelleen, paina ”{save}” ja katso sitten kansiosta ”{folder}”.",
+		"draftUnanswered": "Palvelin ei vastannut, joten luonnos ei ehkä tallentunut. Tarkista yhteys ja yritä uudelleen.",
 		"replyQuotePrefix": "{date} {sender} kirjoitti:",
 		"forwardedMessage": "Välitetty viesti:",
 		"forwardFrom": "Lähettäjä:",

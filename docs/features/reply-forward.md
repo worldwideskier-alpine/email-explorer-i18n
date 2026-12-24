@@ -183,6 +183,15 @@ draft remembers which message it answers, so sending it later is still a
 reply, with the threading headers above. Drafts are saved only when you press
 the button, not automatically.
 
+## Without a Connection
+
+The dashboard needs a network connection: messages are read from the server
+each time, and nothing is sent later by itself. If the server does not answer
+when you press Send, the window stays open and says so. The email may still
+have gone, with only the answer lost, so press **Save Draft** once you are
+connected and look in **Sent** before sending it again. Attachments are not
+kept in the draft.
+
 ## Keyboard Shortcuts
 
 There are none for Reply, Reply All or Forward. The editor's own formatting

@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Déi ursprénglech E-Mail gouf net fonnt",
 		"emailSentSuccess": "D'E-Mail gouf geschéckt.",
 		"unexpectedError": "Et ass en onerwaarte Feeler geschitt.",
+		"sendUnanswered": "De Server huet net geäntwert, dofir ass net bekannt, ob d'E-Mail geschéckt gouf. Kontrolléiert d'Verbindung. Dréckt virum neie Schécken op „{save}“ a kuckt duerno an „{folder}“.",
+		"draftUnanswered": "De Server huet net geäntwert an den Entworf gouf vläicht net gespäichert. Kontrolléiert d'Verbindung a probéiert nach eng Kéier.",
 		"replyQuotePrefix": "Den {date} huet {sender} geschriwwen:",
 		"forwardedMessage": "Weidergeleete Message:",
 		"forwardFrom": "Vun:",

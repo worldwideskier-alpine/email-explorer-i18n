@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Fant ikke den opprinnelige e-posten",
 		"emailSentSuccess": "E-posten er sendt.",
 		"unexpectedError": "Det oppsto en uventet feil.",
+		"sendUnanswered": "Serveren svarte ikke, så det er ukjent om e-posten ble sendt. Sjekk tilkoblingen. Før du sender på nytt, trykk på «{save}» og se deretter i «{folder}».",
+		"draftUnanswered": "Serveren svarte ikke, så utkastet er kanskje ikke lagret. Sjekk tilkoblingen og prøv igjen.",
 		"replyQuotePrefix": "Den {date} skrev {sender}:",
 		"forwardedMessage": "Videresendt melding:",
 		"forwardFrom": "Fra:",

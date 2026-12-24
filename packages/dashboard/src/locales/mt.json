@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "L-email oriġinali ma nstabitx",
 		"emailSentSuccess": "L-email intbagħtet.",
 		"unexpectedError": "Seħħ żball mhux mistenni.",
+		"sendUnanswered": "Is-server ma weġibx, għalhekk mhux magħruf jekk l-email intbagħtitx. Iċċekkja l-konnessjoni. Qabel terġa' tibgħat, agħfas “{save}”, imbagħad ħares f'“{folder}”.",
+		"draftUnanswered": "Is-server ma weġibx, u l-abbozz jista' ma ġiex issejvjat. Iċċekkja l-konnessjoni u erġa' pprova.",
 		"replyQuotePrefix": "Fi {date}, {sender} kiteb:",
 		"forwardedMessage": "Messaġġ mgħoddi:",
 		"forwardFrom": "Mingħand:",

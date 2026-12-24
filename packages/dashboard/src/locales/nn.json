@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Fann ikkje den opphavlege e-posten",
 		"emailSentSuccess": "E-posten er send.",
 		"unexpectedError": "Det oppstod ein uventa feil.",
+		"sendUnanswered": "Tenaren svara ikkje, så det er ukjent om e-posten vart send. Sjekk tilkoplinga. Før du sender på nytt, trykk på «{save}» og sjå deretter i «{folder}».",
+		"draftUnanswered": "Tenaren svara ikkje, så utkastet er kanskje ikkje lagra. Sjekk tilkoplinga og prøv igjen.",
 		"replyQuotePrefix": "Den {date} skreiv {sender}:",
 		"forwardedMessage": "Vidaresend melding:",
 		"forwardFrom": "Frå:",

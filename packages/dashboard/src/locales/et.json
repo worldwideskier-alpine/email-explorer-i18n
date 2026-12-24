@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Algset kirja ei leitud",
 		"emailSentSuccess": "Kiri on saadetud.",
 		"unexpectedError": "Tekkis ootamatu viga.",
+		"sendUnanswered": "Server ei vastanud, seega pole teada, kas kiri saadeti. Kontrolli ühendust. Enne uuesti saatmist vajuta „{save}“ ja vaata seejärel kausta „{folder}“.",
+		"draftUnanswered": "Server ei vastanud ja mustand ei pruugi olla salvestatud. Kontrolli ühendust ja proovi uuesti.",
 		"replyQuotePrefix": "{date} kirjutas {sender}:",
 		"forwardedMessage": "Edastatud sõnum:",
 		"forwardFrom": "Saatja:",

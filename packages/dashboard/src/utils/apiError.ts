@@ -1,4 +1,16 @@
+import { isAxiosError } from "axios";
 import { i18n } from "@/i18n";
+
+/**
+ * Whether a request got no answer at all: no network, or one lost on the way.
+ *
+ * It says nothing of whether the server did what was asked. The request may
+ * have arrived and only the answer been lost, so a message for this must not
+ * claim that nothing happened.
+ */
+export function gotNoAnswer(error: unknown): boolean {
+	return isAxiosError(error) && !error.response;
+}
 
 /**
  * Maps a raw API error message (as returned by the worker) to a localized

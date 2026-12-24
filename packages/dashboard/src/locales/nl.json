@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Oorspronkelijk bericht niet gevonden",
 		"emailSentSuccess": "Bericht verstuurd!",
 		"unexpectedError": "Er is een onverwachte fout opgetreden.",
+		"sendUnanswered": "De server heeft niet geantwoord, dus het is niet bekend of het bericht is verstuurd. Controleer de verbinding. Druk voordat je opnieuw verstuurt op ‘{save}’ en kijk daarna in ‘{folder}’.",
+		"draftUnanswered": "De server heeft niet geantwoord, dus het concept is misschien niet opgeslagen. Controleer de verbinding en probeer het opnieuw.",
 		"replyQuotePrefix": "Op {date} schreef {sender}:",
 		"forwardedMessage": "Doorgestuurd bericht:",
 		"forwardFrom": "Van:",

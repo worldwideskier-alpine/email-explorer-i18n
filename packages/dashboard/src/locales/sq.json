@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Mesazhi origjinal nuk u gjet",
 		"emailSentSuccess": "Mesazhi u dërgua.",
 		"unexpectedError": "Ndodhi një gabim i papritur.",
+		"sendUnanswered": "Serveri nuk u përgjigj, prandaj nuk dihet nëse mesazhi u dërgua. Kontrolloni lidhjen. Para se ta dërgoni përsëri, shtypni “{save}”, pastaj shihni te “{folder}”.",
+		"draftUnanswered": "Serveri nuk u përgjigj dhe skica mund të mos jetë ruajtur. Kontrolloni lidhjen dhe provoni përsëri.",
 		"replyQuotePrefix": "Më {date}, {sender} shkroi:",
 		"forwardedMessage": "Mesazh i përcjellë:",
 		"forwardFrom": "Nga:",

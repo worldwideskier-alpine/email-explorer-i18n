@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Hindi nakita ang orihinal na email",
 		"emailSentSuccess": "Naipadala na ang email.",
 		"unexpectedError": "May naganap na hindi inaasahang error.",
+		"sendUnanswered": "Hindi sumagot ang server, kaya hindi alam kung naipadala ang email. Tingnan ang iyong koneksyon. Bago magpadala muli, pindutin ang “{save}”, saka tingnan ang “{folder}”.",
+		"draftUnanswered": "Hindi sumagot ang server, kaya maaaring hindi na-save ang draft. Tingnan ang iyong koneksyon at subukang muli.",
 		"replyQuotePrefix": "Noong {date}, sumulat si {sender}:",
 		"forwardedMessage": "Ipinasang mensahe:",
 		"forwardFrom": "Mula kay:",

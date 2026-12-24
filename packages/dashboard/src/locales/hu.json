@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Az eredeti levél nem található",
 		"emailSentSuccess": "A levél elküldve.",
 		"unexpectedError": "Váratlan hiba történt.",
+		"sendUnanswered": "A kiszolgáló nem válaszolt, ezért nem tudni, hogy a levél elment-e. Ellenőrizze a kapcsolatot. Mielőtt újra elküldené, nyomja meg a „{save}” gombot, majd nézze meg a(z) „{folder}” mappát.",
+		"draftUnanswered": "A kiszolgáló nem válaszolt, ezért lehet, hogy a piszkozat nem lett mentve. Ellenőrizze a kapcsolatot, és próbálja újra.",
 		"replyQuotePrefix": "{date} napon {sender} írta:",
 		"forwardedMessage": "Továbbított üzenet:",
 		"forwardFrom": "Feladó:",

@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Email asli tidak ditemukan",
 		"emailSentSuccess": "Email berhasil dikirim.",
 		"unexpectedError": "Terjadi kesalahan yang tidak terduga.",
+		"sendUnanswered": "Server tidak menjawab, sehingga tidak diketahui apakah email sudah terkirim. Periksa koneksi Anda. Sebelum mengirim lagi, tekan “{save}”, lalu lihat di “{folder}”.",
+		"draftUnanswered": "Server tidak menjawab, sehingga draf mungkin belum tersimpan. Periksa koneksi Anda, lalu coba lagi.",
 		"replyQuotePrefix": "Pada {date}, {sender} menulis:",
 		"forwardedMessage": "Pesan yang diteruskan:",
 		"forwardFrom": "Dari:",

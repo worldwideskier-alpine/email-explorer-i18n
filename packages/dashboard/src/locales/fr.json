@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "Message d'origine introuvable",
 		"emailSentSuccess": "Message envoyé !",
 		"unexpectedError": "Une erreur inattendue s'est produite.",
+		"sendUnanswered": "Le serveur n'a pas répondu : on ne sait pas si le message a été envoyé. Vérifiez votre connexion. Avant de le renvoyer, appuyez sur « {save} », puis regardez dans « {folder} ».",
+		"draftUnanswered": "Le serveur n'a pas répondu : le brouillon n'a peut-être pas été enregistré. Vérifiez votre connexion et réessayez.",
 		"replyQuotePrefix": "Le {date}, {sender} a écrit :",
 		"forwardedMessage": "Message transféré :",
 		"forwardFrom": "De :",

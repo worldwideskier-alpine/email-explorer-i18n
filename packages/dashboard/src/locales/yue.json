@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "搵唔到原本封信",
 		"emailSentSuccess": "封信寄咗出去。",
 		"unexpectedError": "出咗個估唔到嘅錯誤。",
+		"sendUnanswered": "伺服器冇回應，所以唔知封信寄咗未。請檢查網絡連線。再寄之前，請先撳「{save}」，然後去「{folder}」睇吓。",
+		"draftUnanswered": "伺服器冇回應，草稿可能未儲存到。請檢查網絡連線，然後再試。",
 		"replyQuotePrefix": "喺 {date}，{sender} 寫道：",
 		"forwardedMessage": "轉寄嘅信：",
 		"forwardFrom": "寄件人：",

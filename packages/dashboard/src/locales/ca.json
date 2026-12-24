@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "No s'ha trobat el correu original",
 		"emailSentSuccess": "El correu s'ha enviat correctament.",
 		"unexpectedError": "S'ha produït un error inesperat.",
+		"sendUnanswered": "El servidor no ha respost, de manera que no se sap si el correu s'ha enviat. Comproveu la connexió. Abans de tornar-lo a enviar, premeu «{save}» i després mireu a «{folder}».",
+		"draftUnanswered": "El servidor no ha respost i és possible que l'esborrany no s'hagi desat. Comproveu la connexió i torneu-ho a provar.",
 		"replyQuotePrefix": "El {date}, {sender} va escriure:",
 		"forwardedMessage": "Missatge reenviat:",
 		"forwardFrom": "De:",

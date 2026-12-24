@@ -1268,6 +1268,17 @@ are still checked, by the `tsc` that runs before the worker tests.
   (`composeAttachmentsInReach.test.ts`). jsdom lays nothing out, so those
   tests hold the rules and not the screen: measure in Chromium after
   changing any of it.
+- **No answer is not a refusal, and not a deletion.** Nothing is kept on the
+  device: every message is read from the server, and nothing is sent later by
+  itself. With no network, an open message used to say it had been deleted or
+  moved; only a 404 says so now, and everything else says it could not be
+  loaded and offers to try again (`EmailDetail.vue`). A send whose answer was
+  lost may have gone, so it does not say otherwise: it says that is not
+  known, and to save a draft and look in Sent before sending again -- a draft
+  first, because closing the composer throws the text away. That banner is
+  brought into view, since the reader is below it when they press Send
+  (`sayUnanswered`, `ComposeEmail.vue`). `detailUnanswered.test.ts`,
+  `composeUnanswered.test.ts`.
 - **The address book is each mailbox's own.** "Contacts", under the folders,
   lists the people the reader put there themselves; nobody is added by
   writing or being written to. A row starts a message to that person, the

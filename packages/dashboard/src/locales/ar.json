@@ -362,6 +362,8 @@
 		"originalEmailNotFound": "الرسالة الأصلية غير موجودة",
 		"emailSentSuccess": "أُرسلت الرسالة.",
 		"unexpectedError": "حدث خطأ غير متوقع.",
+		"sendUnanswered": "لم يردّ الخادم، لذا لا يُعرف إن كانت الرسالة قد أُرسلت. تحقّق من الاتصال. وقبل الإرسال مجددًا، اضغط «{save}» ثم تحقّق من «{folder}».",
+		"draftUnanswered": "لم يردّ الخادم، وربما لم تُحفظ المسودة. تحقّق من الاتصال ثم حاول مرة أخرى.",
 		"replyQuotePrefix": "في {date}، كتب {sender}:",
 		"forwardedMessage": "رسالة معاد توجيهها:",
 		"forwardFrom": "من:",
