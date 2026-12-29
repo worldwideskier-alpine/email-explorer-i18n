@@ -24,6 +24,7 @@ import {
 	describeAdvisory,
 	lockedPackages,
 	nextPage,
+	passedOver,
 } from "./advisories.mjs";
 
 const LOCK = fileURLToPath(new URL("../../../pnpm-lock.yaml", import.meta.url));
@@ -103,6 +104,9 @@ try {
 	console.log(
 		`asked about ${locked.length} locked packages: ${found.length} advisories, ${stop.length} high, critical or malware`,
 	);
+	for (const advisory of passedOver(found)) {
+		console.log(`does not stop this: ${describeAdvisory(advisory, locked)}`);
+	}
 	for (const advisory of stop) {
 		console.log(`::error::${describeAdvisory(advisory, locked)}`);
 	}
