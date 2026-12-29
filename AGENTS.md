@@ -1489,7 +1489,8 @@ this check failed on both -- which is what it is for: a development
 dependency still runs, on CI's runners and on every machine this is worked
 on. It uses the token Actions gives every job, read-only here, so a fork
 sets up nothing, and it installs nothing, so no install script runs beside
-that token. The judgement is `advisories.mjs`, tested in the worker pool
+that token. A lower advisory, or a withdrawn one, is named in the log and stops
+nothing. The judgement is `advisories.mjs`, tested in the worker pool
 (`advisories.test.ts`); `workflowGuards.test.ts` holds the job's shape. An
 advisory with no fixed release yet stops every merge and deploy until it is
 dealt with -- that is the point, and the decision is the owner's.

@@ -12,6 +12,7 @@ import {
 	describeAdvisory,
 	lockedPackages,
 	nextPage,
+	passedOver,
 } from "../../scripts/advisories.mjs";
 
 /**
@@ -140,6 +141,49 @@ describe("what stops a merge", () => {
 				.map((a) => a.ghsa_id)
 				.sort(),
 		).toEqual(["GHSA-critical", "GHSA-high", "GHSA-malware"]);
+	});
+
+	it("leaves the others to be named, once each, a withdrawn one too", () => {
+		const found = [
+			advisory("GHSA-high", "high", ["a"]),
+			advisory("GHSA-medium", "medium", ["b"]),
+			advisory("GHSA-medium", "medium", ["b"]),
+			advisory("GHSA-low", "low", ["c"]),
+			advisory("GHSA-unknown", "unknown", ["d"]),
+			advisory("GHSA-malware", "low", ["e"], { type: "malware" }),
+			advisory("GHSA-withdrawn", "low", ["f"], {
+				withdrawn_at: "2026-01-01T00:00:00Z",
+			}),
+		];
+		expect(passedOver(found).map((a) => a.ghsa_id)).toEqual([
+			"GHSA-medium",
+			"GHSA-low",
+			"GHSA-unknown",
+			"GHSA-withdrawn",
+		]);
+	});
+
+	it("gives the runner no order out of an advisory's summary", () => {
+		const line = describeAdvisory(
+			{
+				...advisory("GHSA-x", "low", ["sharp"]),
+				summary: "a\r\n::stop-commands::b ##[add-mask]c",
+			},
+			["sharp@0.35.4"],
+		);
+		expect(line).toBe(
+			"GHSA-x (low) sharp@0.35.4: a ::stop-commands::b ## [add-mask]c",
+		);
+	});
+
+	it("says of a withdrawn one that it is", () => {
+		const gone = advisory("GHSA-x", "critical", ["sharp"], {
+			withdrawn_at: "2026-01-01T00:00:00Z",
+		});
+		expect(passedOver([gone])).toEqual([gone]);
+		expect(describeAdvisory(gone, ["sharp@0.35.4"])).toBe(
+			"GHSA-x (critical, withdrawn) sharp@0.35.4: about sharp",
+		);
 	});
 
 	it("names the locked packages an advisory is about, and nobody's anything", () => {

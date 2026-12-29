@@ -139,6 +139,25 @@ export function blocking(found) {
 }
 
 /**
+ * The rest of `found`, which does not stop a merge. Named in the log, because
+ * a count alone left nobody able to look one up: one that neither Dependabot
+ * nor `pnpm audit` reported stood for weeks as "1 advisories", and was a
+ * withdrawn one, which GitHub goes on returning.
+ *
+ * @param {any[]} found as GitHub returns them
+ * @returns {any[]} one per GHSA id
+ */
+export function passedOver(found) {
+	const stop = new Set(blocking(found).map((advisory) => advisory.ghsa_id));
+	const byId = new Map();
+	for (const advisory of found) {
+		if (stop.has(advisory.ghsa_id)) continue;
+		byId.set(advisory.ghsa_id, advisory);
+	}
+	return [...byId.values()];
+}
+
+/**
  * Why the answer to CONTROL cannot be trusted, or null when it can: each of
  * its packages has to come back with a blocking advisory naming it.
  *
@@ -161,7 +180,9 @@ export function controlProblem(found) {
 
 /**
  * One line for an advisory, naming the locked packages it is about. Package
- * names and GitHub's summary only: this goes into a public log.
+ * names and GitHub's summary only: this goes into a public log. The summary
+ * is written by whoever wrote the advisory, and the runner takes a `##[command]`
+ * anywhere in a line, and a `::command::` at the start of one, as an order.
  *
  * @param {any} advisory
  * @param {string[]} locked `name@version` each
@@ -174,5 +195,9 @@ export function describeAdvisory(advisory, locked) {
 		names.has(one.slice(0, one.lastIndexOf("@"))),
 	);
 	const kind = advisory.type === "malware" ? "malware" : advisory.severity;
-	return `${advisory.ghsa_id} (${kind}) ${ours.join(", ") || "?"}: ${advisory.summary ?? ""}`;
+	const withdrawn = advisory.withdrawn_at ? ", withdrawn" : "";
+	const summary = (advisory.summary ?? "")
+		.replace(/\s+/g, " ")
+		.replaceAll("##[", "## [");
+	return `${advisory.ghsa_id} (${kind}${withdrawn}) ${ours.join(", ") || "?"}: ${summary}`;
 }
