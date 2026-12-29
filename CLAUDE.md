@@ -65,6 +65,7 @@
 
 - npm の包みの、大きくない版上げ（minor と patch）。`0.x` の包みは、minor の版上げも大きな版上げとして扱う。`0.x` では minor で互換が崩れてよいからだ。
 - npm の版上げで変えるのは、`package.json` の `dependencies` と `devDependencies` の版の指定と、`pnpm-lock.yaml` だけ。包みを足す・外す、`scripts`、`engines`、`allowBuilds`、`patchedDependencies` は変えない。`.pnpmfile.cjs` などの pnpmfile は置かない。`pnpm-workspace.yaml` の `overrides`、`minimumReleaseAgeExclude`、`trustPolicyExclude`、workflow の `uses:`、`packageManager` は、下のそれぞれの項の範囲でだけ変える。
+- 間接の包み（`package.json` に書いていない包み）の大きな版上げも、了承が要る。親の版上げがそれを連れてくるときは、親の版上げごと見送り、了承を求める。了承なしに取り込んでよいのは、次の三つがそろうときだけ。GitHub が確認済みとした警告の修正版が、直接に、または修正版が求める依存を通して、その版を求めていて、小さな版上げでは満たせないこと。その間接の包みのコードが、本番の Worker にも配信する画面にも入らず、組み立てか試験の道具にとどまること。wrangler が読み込む包みは、配備の鍵に届くので、これに当たらない。7 日の待ちなど、ここに書いたほかの条件を満たし、止める条件に当たらないこと。PR の説明には、どの警告のどの修正版がその版を求めているかを書く。前例は PR #133 で了承された `entities` 8→9 と `@oxc-project/types` 0.155→0.156。
 - `pnpm-lock.yaml` の取得先は npm の registry だけにする。git、URL、手元のファイルから取る包みが入ったら止める。pnpm の公開日の確かめは、registry から取る版にしか効かない。
 - 脆弱性の修正のための `overrides` は、足すのも外すのも了承なしでよい。足してよいのは、親が版を固定していて上げられない間接の包みに、GitHub が確認済みとした警告（reviewed advisory）の修正版を、大きな版を変えずに当てるときだけ。修正版も、公開から 7 日たっていること。コメントに、警告の番号、本番の Worker に入るかどうか、外す条件を書く。外す条件が満たされたら外す。それ以外の `overrides` を足す・外すのは、了承を得る。
 - GitHub Actions の大きくない版上げは、`uses:` のコミットの SHA と版のコメントだけを変える。その SHA が配布元のリポジトリの版のタグを指していること（`git ls-remote --tags`）と、配布元の既定の枝にあることを確かめる。`pnpm/action-setup` は、それが最初に入れる pnpm に `packageManager` を合わせて組で上げる（`deploy.yml` のコメント）。ただし pnpm の版が変わる上げは、手元の次の pnpm のコマンドが新しい pnpm を走らせることになるので、了承を得る。
@@ -122,7 +123,7 @@ PR の説明とコメント、コミットのメッセージ、リリースノ�
 
 ### 了承の要るもの
 
-- 大きな版上げ（`0.x` の minor と、GitHub Actions の大きな版上げを含む）。了承されなかったものは、理由を付けて `.github/dependabot.yml` の `ignore` に入れる。
+- 大きな版上げ（`0.x` の minor、間接の包み、GitHub Actions の大きな版上げを含む）。ただし、上の、警告の修正版が求める間接の包みは除く。了承されなかったものは、理由を付けて `.github/dependabot.yml` の `ignore` に入れる。間接の包みは `ignore` に入れず、見送った親と理由を報告に書く。
 - 画面の文言、見た目、機能が変わるもの。
 - CI、配備、鍵の扱いの変更。ただし、上の GitHub Actions の大きくない版上げは除く。
 - 組み立て処理を許すか拒むか（`allowBuilds`）。
