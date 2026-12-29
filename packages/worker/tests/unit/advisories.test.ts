@@ -163,6 +163,19 @@ describe("what stops a merge", () => {
 		]);
 	});
 
+	it("gives the runner no order out of an advisory's summary", () => {
+		const line = describeAdvisory(
+			{
+				...advisory("GHSA-x", "low", ["sharp"]),
+				summary: "a\r\n::stop-commands::b ##[add-mask]c",
+			},
+			["sharp@0.35.4"],
+		);
+		expect(line).toBe(
+			"GHSA-x (low) sharp@0.35.4: a ::stop-commands::b ## [add-mask]c",
+		);
+	});
+
 	it("says of a withdrawn one that it is", () => {
 		const gone = advisory("GHSA-x", "critical", ["sharp"], {
 			withdrawn_at: "2026-01-01T00:00:00Z",

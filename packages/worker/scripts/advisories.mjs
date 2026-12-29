@@ -180,7 +180,9 @@ export function controlProblem(found) {
 
 /**
  * One line for an advisory, naming the locked packages it is about. Package
- * names and GitHub's summary only: this goes into a public log.
+ * names and GitHub's summary only: this goes into a public log. The summary
+ * is written by whoever wrote the advisory, and the runner takes a `##[command]`
+ * anywhere in a line, and a `::command::` at the start of one, as an order.
  *
  * @param {any} advisory
  * @param {string[]} locked `name@version` each
@@ -194,5 +196,8 @@ export function describeAdvisory(advisory, locked) {
 	);
 	const kind = advisory.type === "malware" ? "malware" : advisory.severity;
 	const withdrawn = advisory.withdrawn_at ? ", withdrawn" : "";
-	return `${advisory.ghsa_id} (${kind}${withdrawn}) ${ours.join(", ") || "?"}: ${advisory.summary ?? ""}`;
+	const summary = (advisory.summary ?? "")
+		.replace(/\s+/g, " ")
+		.replaceAll("##[", "## [");
+	return `${advisory.ghsa_id} (${kind}${withdrawn}) ${ours.join(", ") || "?"}: ${summary}`;
 }
