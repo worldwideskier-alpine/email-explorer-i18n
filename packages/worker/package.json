@@ -39,7 +39,7 @@
 	"dependencies": {
 		"@pushforge/builder": "^2.0.5",
 		"chanfana": "3.7.0",
-		"hono": "4.13.27",
+		"hono": "5.0.5",
 		"postal-mime": "^4.2.1",
 		"workers-qb": "^1.16.0",
 		"zod": "^4.6.7"
